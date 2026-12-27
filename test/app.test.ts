@@ -3,6 +3,7 @@ import { buildRoutine } from '../src/core/routine.ts';
 import { handle, readWeek, sweep } from '../src/server/app.ts';
 import { tagOf } from '../src/server/sync.ts';
 import { FakeHevy, templates } from './standin/hevy.ts';
+import { results } from './standin/results.ts';
 
 const SITE = 'https://coach.example', PLAN = 'abcdef123456';
 const week = (n = 1, days = 1, plan = PLAN) => ({ planId: plan, week: n, days: Array.from({ length: days }, (_, i) => ({
@@ -12,19 +13,22 @@ const week = (n = 1, days = 1, plan = PLAN) => ({ planId: plan, week: n, days: A
 
 function start() {
   const hevy = new FakeHevy(), user = hevy.addUser(), env = hevy.env(), background: Promise<unknown>[] = [];
-  let jar = new Map<string, string>();
+  let jar = new Map<string, string>(), me = '';
   const go = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
     const r = await handle(new Request(SITE + path, {
-      method, headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; '), ...(method === 'POST' ? { origin: SITE, 'content-type': 'application/json' } : {}), ...headers },
+      method, headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; '), ...(method === 'POST' ? { origin: SITE, 'content-type': 'application/json', 'x-account': me } : {}), ...headers },
       ...(method === 'POST' ? { body: JSON.stringify(body ?? {}) } : {}),
     }), env, (p) => background.push(p));
     for (const c of r.headers.getSetCookie()) { const [pair] = c.split(';'); const i = pair!.indexOf('='); if (/Max-Age=0/.test(c)) jar.delete(pair!.slice(0, i)); else jar.set(pair!.slice(0, i), pair!.slice(i + 1)); }
     await Promise.all(background.splice(0));
+    if (path === '/api/session') me = ((await r.clone().json()) as { me?: string }).me ?? '';
     return r;
   };
   const signIn = async (who = user) => {
     const to = new URL((await go('GET', '/api/auth/start')).headers.get('location')!);
-    return go('GET', `/oauth/callback?code=${hevy.code(who)}&state=${to.searchParams.get('state')}`);
+    const r = await go('GET', `/oauth/callback?code=${hevy.code(who)}&state=${to.searchParams.get('state')}`);
+    await go('GET', '/api/session');
+    return r;
   };
   return { hevy, user, env, go, signIn, jar: () => jar, swap: (j: Map<string, string>) => { const old = jar; jar = j; return old; } };
 }
@@ -69,16 +73,17 @@ describe('two people', () => {
     await s.go('POST', '/api/push-week', week());
     const [mine] = s.hevy.users.get(s.user)!.routines.values();
     s.hevy.save(s.user, { routine_id: mine!.id, title: 't', start_time: new Date(s.hevy.now + 1000).toISOString(), exercises: [] });
-    expect(await (await s.go('POST', `/api/sync?plan=${PLAN}`)).json()).toHaveLength(1);
+    expect((await results((p) => s.go('POST', p), PLAN)).finished).toHaveLength(1);
     const first = s.swap(new Map());
     await s.signIn(other);
-    expect(await (await s.go('POST', `/api/sync?plan=${PLAN}`)).json()).toEqual([]);
+    expect((await results((p) => s.go('POST', p), PLAN)).finished).toEqual([]);
     expect(await (await s.go('GET', '/api/session')).json()).toMatchObject({ connected: true, plan: null });
     await s.go('POST', '/api/push-week', week(3));
     expect(mine!.updated_at).toBe([...s.hevy.users.get(s.user)!.routines.values()][0]!.updated_at);
     await s.go('POST', '/api/disconnect');
     s.swap(first);
-    expect(await (await s.go('POST', `/api/sync?plan=${PLAN}`)).json()).toHaveLength(1);
+    await s.go('GET', '/api/session');
+    expect((await results((p) => s.go('POST', p), PLAN)).finished).toHaveLength(1);
   });
 });
 
@@ -113,6 +118,22 @@ describe('requests', () => {
     const r = await go('GET', '/api/templates');
     expect(r.status).toBe(502);
     expect(await r.text()).not.toContain('secret');
+  });
+});
+
+describe('deliveries', () => {
+  it('thirty at once cost thirty fetches, not thirty times thirty', async () => {
+    const { hevy, user, env, go, signIn } = start();
+    await signIn();
+    await go('POST', '/api/push-week', week());
+    const [r] = hevy.users.get(user)!.routines.values(), background: Promise<unknown>[] = [];
+    const ids = Array.from({ length: 30 }, () => hevy.save(user, { routine_id: r!.id, title: 't', start_time: new Date(hevy.now).toISOString(), exercises: [] }));
+    hevy.calls = [];
+    const send = (id: string) => { const h = hevy.hook(user, id); return handle(new Request(`${SITE}/api/hevy-webhook`, { method: 'POST', body: h.raw, headers: { 'hevy-signature': h.signature } }), env, (p) => background.push(p)); };
+    expect((await Promise.all(ids.map(send))).every((x) => x.status === 200)).toBe(true);
+    await Promise.all(background);
+    expect(hevy.calls).toHaveLength(30);
+    expect((await results((p) => go('POST', p), PLAN)).finished).toHaveLength(30);
   });
 });
 

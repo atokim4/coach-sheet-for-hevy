@@ -77,7 +77,7 @@ describe('routines', () => {
   });
   it('says there is no room before writing anything', async () => {
     const { hevy, user, env } = await start();
-    await pushed(pushWeek(env, user, week(1, 2, 'old')));
+    for (const id of ['own-1', 'own-2']) hevy.users.get(user)!.routines.set(id, { id, title: 'Mine', exercises: [], updated_at: new Date(hevy.now).toISOString() });
     expect(await pushWeek(env, user, week(1))).toEqual({ state: 'no room', have: 2, need: 3, free: 2 });
     expect(hevy.users.get(user)!.routines.size).toBe(2);
   });

@@ -46,6 +46,11 @@ export class FakeHevy {
   /** Runs before the answer is given; may throw to play a broken connection. `after` = the work was done, the answer is lost. */
   trouble: ((method: string, path: string, moment: 'before' | 'after') => void | Response) | null = null;
   seq = 0;
+  /** Hevy's document lists no `notes` in a routine's answer. True plays a Hevy that sends it all the same. */
+  sendsNotes = false;
+  private readable<T extends object>(r: T): T { const { notes, ...rest } = r as T & { notes?: unknown }; return this.sendsNotes ? r : (rest as T); }
+  /** Routine IDs to hand out first, to play two people with the same one. */
+  ids: string[] = [];
 
   addUser(id = randomUUID(), pro = false): string {
     this.users.set(id, { id, pro, routines: new Map(), workouts: new Map(), events: [] });
@@ -111,16 +116,16 @@ export class FakeHevy {
     const p = u.pathname;
 
     if (method === 'GET' && p === '/v1/exercise_templates') return paged('exercise_templates', templates, 100);
-    if (method === 'GET' && p === '/v1/routines') return paged('routines', [...user.routines.values()], 10);
+    if (method === 'GET' && p === '/v1/routines') return paged('routines', [...user.routines.values()].map((r) => this.readable(r)), 10);
     if (method === 'POST' && p === '/v1/routines') {
       if (this.over(`post:${user.id}`, 40, 300_000)) return new Response(null, { status: 429 });
       const bad = this.check(init.body, 'PostRoutinesRequestBody');
       if (bad) return bad;
       if (!user.pro && user.routines.size >= 4) return this.json(403, { error: 'routine-limit-exceeded', message: 'Free accounts are limited to 4 routines.' });
-      const id = randomUUID();
+      const id = this.ids.shift() ?? randomUUID();
       const r = { ...JSON.parse(init.body as string).routine, id, created_at: iso, updated_at: iso };
       user.routines.set(id, r);
-      return this.json(201, { routine: r });
+      return this.json(201, { routine: this.readable(r) });
     }
     let m = /^\/v1\/routines\/([^/]+)$/.exec(p);
     if (m && method === 'PUT') {
@@ -131,7 +136,7 @@ export class FakeHevy {
       if (!old) return this.json(404, { error: 'not found' });
       const r = { ...old, ...JSON.parse(init.body as string).routine, updated_at: iso };
       user.routines.set(old.id, r);
-      return this.json(200, { routine: r });
+      return this.json(200, { routine: this.readable(r) });
     }
     if (method === 'GET' && p === '/v1/workouts/events') {
       const since = Date.parse(u.searchParams.get('since') ?? '1970-01-01T00:00:00Z');

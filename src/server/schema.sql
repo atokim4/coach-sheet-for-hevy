@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS account (
   events_at INTEGER NOT NULL DEFAULT 0,
   username TEXT NOT NULL DEFAULT '',
   busy_until INTEGER NOT NULL DEFAULT 0, -- a week is being written
+  half INTEGER NOT NULL DEFAULT 0,       -- 1 = the last week was not written to its end
   broken_at INTEGER NOT NULL DEFAULT 0,
   seen_at INTEGER NOT NULL DEFAULT 0
 ) STRICT;
@@ -17,14 +18,25 @@ CREATE TABLE IF NOT EXISTS session (
   user_id TEXT NOT NULL REFERENCES account(user_id) ON DELETE CASCADE,
   until INTEGER NOT NULL
 ) STRICT;
-CREATE TABLE IF NOT EXISTS slot (     -- one Hevy routine per training day, reused every week
+CREATE TABLE IF NOT EXISTS slot (     -- one Hevy routine per training day, reused every week and by the next plan
   user_id TEXT NOT NULL REFERENCES account(user_id) ON DELETE CASCADE,
-  plan_id TEXT NOT NULL,
   day INTEGER NOT NULL,
   routine_id TEXT NOT NULL,
   routine_updated_at TEXT NOT NULL,
-  sent TEXT NOT NULL, -- digest of what was written last
-  PRIMARY KEY (user_id, plan_id, day)
+  sent TEXT NOT NULL,  -- digest of what was written last
+  PRIMARY KEY (user_id, day)
+) STRICT;
+CREATE TABLE IF NOT EXISTS pending (  -- noted before a routine is written, gone once Hevy's answer is stored
+  user_id TEXT NOT NULL REFERENCES account(user_id) ON DELETE CASCADE,
+  day INTEGER NOT NULL,
+  plan_id TEXT NOT NULL,
+  week INTEGER NOT NULL,
+  routine_id TEXT,     -- null: a new one
+  known TEXT NOT NULL, -- JSON: routines that were there before
+  shape TEXT NOT NULL, -- digest of the content, as it can be read back
+  sent TEXT NOT NULL,
+  began INTEGER NOT NULL,
+  PRIMARY KEY (user_id, day)
 ) STRICT;
 CREATE TABLE IF NOT EXISTS span (     -- which week a routine stood for, and since when
   user_id TEXT NOT NULL REFERENCES account(user_id) ON DELETE CASCADE,

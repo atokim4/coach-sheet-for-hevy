@@ -9,6 +9,8 @@ export interface Cell {
   /** Minutes for h:mm cells, seconds for mm:ss cells, turned into seconds. */
   seconds: number | null;
   formula: boolean;
+  /** The file holds a formula here but not what it came to. */
+  unsolved?: boolean;
   /** A formula over a range, such as a SUM below the table. */
   total?: boolean;
   /** Unit written inside the number format, e.g. 0.0" kg". */
@@ -23,7 +25,13 @@ export interface Grid {
   merges: Range[];
   maxRow: number;
   maxCol: number;
+  hiddenCols: Set<number>;
+  hiddenRows: Set<number>;
+  /** Units that empty cells will show by their number format. */
+  emptyUnits: Map<string, Unit>;
 }
+/** The last column a sheet can have, XFD. */
+export const LAST_COL = 16384;
 export interface Write { sheet: string; row: number; col: number; value: string | number; header?: boolean }
 export interface Book {
   kind: 'xlsx' | 'csv';
@@ -47,6 +55,7 @@ export function colNumber(name: string): number {
 }
 export const ref = (row: number, col: number) => colName(col) + row;
 
+export const newGrid = (name: string, hidden = false): Grid => ({ name, hidden, cells: new Map(), merges: [], maxRow: 0, maxCol: 0, hiddenCols: new Set(), hiddenRows: new Set(), emptyUnits: new Map() });
 export function cellAt(g: Grid, row: number, col: number): Cell | undefined {
   return g.cells.get(key(row, col));
 }

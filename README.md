@@ -6,10 +6,10 @@ Independent personal project, not made, sponsored or endorsed by Hevy. Free to u
 
 ## What happens to the file
 
-1. **Read.** Weeks, days, exercises, sets, rep ranges, loads, percentages of a max, RPE, rest and notes, each with the cell it came from. Layouts differ from coach to coach, so the reader looks at the headings and at what is in the cells. Where that leaves two readings it asks: kg or lb, what a column means, which exercise is meant.
+1. **Read.** Weeks, days, exercises, sets, rep ranges, loads, percentages of a max, RPE, rest and notes, each with the cell it came from. Layouts differ from coach to coach, so the reader looks at the headings and at what is in the cells. Where that leaves two readings it asks: kg or lb, what a column means, which exercise is meant, whether "8/10/24" is a date. A damaged file is refused.
 2. **Send.** One routine per training day. The next week is written over the same routines, because a free Hevy account holds four. Too little room, or a routine you edited yourself: you are told before anything is written.
-3. **Fill.** Workouts started from those routines are matched by routine, not by name. Their sets go into empty cells only. Skipped, swapped, changed and extra work is listed beside the sheet.
-4. **Download.** The same workbook: formulas, styles, merged cells, widths and all other parts of the package stay as they were. Only the filled cells and Excel's "recalculate on opening" mark change.
+3. **Fill.** Each result is written in the unit its column or row uses. Workouts started from those routines are matched by routine, not by name. Their sets go into empty cells only. Skipped, swapped, changed and extra work is listed beside the sheet.
+4. **Download.** The same workbook: formulas, styles, merged cells, widths and all other parts of the package stay as they were. The filled cells and Excel's "recalculate on opening" mark change. If a number goes into an empty cell made for dates or percentages, that cell gets a copy of its style with a plain number format, so 8 does not show as 8 January.
 
 The spreadsheet is read and filled in the browser and is not uploaded.
 
@@ -18,6 +18,8 @@ The spreadsheet is read and filled in the browser and is not uploaded.
     npm ci
     npm run build
     npm test                    # reader, filler, server, all against a stand-in for Hevy
+    node test/filters.mjs       # takes out each "only this user" filter in the database queries, one at a time; a test must notice
+    npm run cpu                 # computing time per request in Cloudflare's runtime on your machine
     node test/walk.ts           # the built site in Chrome, from the first page to an empty database (CHROME=/path/to/chrome)
 
 The demo on the front page needs no account.
@@ -29,10 +31,11 @@ A real connection needs a Hevy developer app (scopes `read-workout`, `modify-rou
 - `src/core`: the reader and the filler. No dependencies except a zip library. The .xlsx is edited in its XML, because spreadsheet libraries tend to drop what they don't know.
 - `src/server`: one Cloudflare worker with a D1 database. Hevy's refresh tokens work once, so a lease in the database lets one request refresh while the others wait. Tokens and workouts are encrypted. Webhooks are checked over the raw body, noted, answered, and fetched afterwards; whatever got lost is picked up from Hevy's event list.
 - `web`: React pages.
-- `test/standin`: Hevy as its public API description has it, with the four-routine limit, rate limits, one-use tokens and signed webhooks. It is not Hevy: nothing here has been run against the real API yet.
+- `test/standin`: Hevy as its public API description has it, with the four-routine limit, rate limits, one-use tokens and signed webhooks. It is not Hevy: nothing here has been run against the real API yet, and where the description is silent the stand-in is a guess.
+- `test/sheets`, `test/attack`: files built to be misread, and lost answers, double presses and wrong keys on the server side. Each of these cases went wrong in an earlier version.
 
 ## Limits
 
-English headings only. One Hevy routine has no RPE or percentage field, so these go into the exercise note. Drop sets and warm-ups are listed, not written. Old .xls files, pictures and PDFs are not read. Hevy gives apps no way to delete a routine; you do that in Hevy.
+English headings only. The first 5,000 rows of a sheet are read. One Hevy routine has no RPE or percentage field, so these go into the exercise note. Drop sets and warm-ups are listed, not written. Old .xls files, pictures and PDFs are not read. Hevy gives apps no way to delete a routine; you do that in Hevy.
 
 Written with AI assistance (Claude) and tested as described above. MIT license.

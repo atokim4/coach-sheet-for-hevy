@@ -27,7 +27,20 @@ export function through(g: Grid, row: number, col: number): Cell | undefined {
   return m ? cellAt(g, m.r1, m.c1) : undefined;
 }
 
+/** Nobody writes a program this long; behind it comes other data, and searching that takes minutes. */
+export const MOST_ROWS = 5000;
+const known = new WeakMap<Grid, Layout>();
+/** The caller may change what it gets, so everyone gets a copy. */
 export function findLayout(g: Grid): Layout {
+  let l = known.get(g);
+  if (!l) {
+    const short = g.maxRow <= MOST_ROWS ? g : { ...g, cells: new Map([...g.cells].filter(([, c]) => c.row <= MOST_ROWS)), maxRow: MOST_ROWS };
+    known.set(g, (l = search(short)));
+  }
+  return structuredClone(l);
+}
+
+function search(g: Grid): Layout {
   const rows = new Map<number, Cell[]>();
   for (const c of g.cells.values()) rows.set(c.row, [...(rows.get(c.row) ?? []), c]);
   for (const list of rows.values()) list.sort((a, b) => a.col - b.col);
@@ -253,7 +266,8 @@ function withoutHeaders(g: Grid, rows: Map<number, Cell[]>): Segment[] {
     if (parseScheme(c.text)) schemeCols.set(c.col, (schemeCols.get(c.col) ?? 0) + 1);
     else if (splitNameAndScheme(c.text)) combinedCols.set(c.col, (combinedCols.get(c.col) ?? 0) + 1);
   }
-  const top = Math.min(...rows.keys()) - 1;
+  let top = Infinity;
+  for (const r of rows.keys()) top = Math.min(top, r - 1);
   const make = (exCol: number, cols: Col[], combined: boolean, c2: number): Segment => ({ sheet: g.name, headerRow: top, exCol, c1: exCol, c2, endRow: g.maxRow, cols, combined });
   const out: Segment[] = [];
   const good = [...schemeCols].filter(([, n]) => n >= 3).map(([c]) => c).sort((a, b) => a - b);

@@ -81,7 +81,7 @@ export function Desk(p: Props) {
           : !plan ? <Unread notices={analysis!.notices} openFile={p.openFile} />
           : <>
               <nav className="steps" aria-label="Steps">{steps.map(([id, text, on]) => <button key={id} disabled={!on} aria-current={step === id ? 'step' : undefined} onClick={() => setStep(id)}>{text}</button>)}</nav>
-              {step !== 'results' && <Weeks plan={plan} at={now!.number} sent={sent} pick={setWeek} />}
+              {step !== 'results' && <Weeks plan={plan} at={now!.number} sent={sent} half={Boolean(!demo && theirs?.half)} pick={setWeek} />}
               {step === 'read' && <>
                 <ReadBack plan={plan} days={now!.days} notices={analysis!.notices} />
                 {!demo && !session?.connected && <p className="hint">Names were checked against a short built-in list. Your own Hevy list, custom exercises included, is used once you connect.</p>}
@@ -119,9 +119,9 @@ function Unread({ notices, openFile }: { notices: string[]; openFile: Props['ope
   );
 }
 
-function Weeks({ plan, at, sent, pick }: { plan: Plan; at: number; sent: number | null; pick: (n: number) => void }) {
+function Weeks({ plan, at, sent, half, pick }: { plan: Plan; at: number; sent: number | null; half: boolean; pick: (n: number) => void }) {
   if (plan.weeks.length < 2) return null;
-  return <div className="weeks" role="group" aria-label="Week">{plan.weeks.map((w) => <button key={w.number} aria-pressed={w.number === at} onClick={() => pick(w.number)}>Week {w.number}{sent === w.number && <small>in Hevy</small>}</button>)}</div>;
+  return <div className="weeks" role="group" aria-label="Week">{plan.weeks.map((w) => <button key={w.number} aria-pressed={w.number === at} onClick={() => pick(w.number)}>Week {w.number}{sent === w.number && <small>{half ? 'partly in Hevy' : 'in Hevy'}</small>}</button>)}</div>;
 }
 
 const time = (s: number) => (s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min` : `${s / 60} min`);
@@ -164,10 +164,13 @@ function Send(p: SendProps) {
   const routines = days.map((d, i) => buildRoutine(d, week, `coach-sheet ${work.id}-${i + 1}`));
   const sendable = routines.every((r) => r.exercises.length);
   const [busy, setBusy] = useState(false), [res, setRes] = useState<api.Pushed | null>(null), [bad, setBad] = useState<string | null>(null);
-  useEffect(() => { setRes(null); setBad(null); }, [week]);
+  // A yes counts until another week is chosen; otherwise two questions would take turns for ever.
+  const [yes, setYes] = useState<{ overFreeLimit?: boolean; overwriteEdits?: boolean; only?: number }>({});
+  useEffect(() => { setRes(null); setBad(null); setYes({}); }, [week]);
 
-  const push = async (may: { overFreeLimit?: boolean; overwriteEdits?: boolean; only?: number } = {}) => {
-    setBusy(true); setBad(null);
+  const push = async (more: typeof yes = {}) => {
+    const may = { ...yes, ...more };
+    setYes(may); setBusy(true); setBad(null);
     try {
       const list = routines.slice(0, may.only ?? routines.length);
       const r: api.Pushed = demo ? await new Promise((ok) => setTimeout(() => ok({ state: 'done', routines: list.map((_, i) => `demo-${i}`) }), 500))
@@ -192,6 +195,7 @@ function Send(p: SendProps) {
     <section>
       <h2>{plural(routines.length, 'routine')} for week {week}</h2>
       <ul className="routines">{routines.map((r, i) => <li key={i}><strong>{r.title}</strong><span>{plural(r.exercises.length, 'exercise')}, {plural(r.exercises.reduce((n, e) => n + e.sets.length, 0), 'set')}</span></li>)}</ul>
+      {!demo && p.sent === week && session?.plan?.half && <p className="notice">Last time only a part of week {week} was written. Press the button to finish it; finished routines are not written twice.</p>}
       {p.sent !== null && p.sent !== week && <p>The routines of week {p.sent} are rewritten for week {week}. Finished workouts stay as they are.</p>}
       {p.sent === null && routines.length <= FREE && <p>New routines need a free place. A free Hevy account holds {FREE} in all, and you hear about it before anything is written.</p>}
       {routines.length > FREE && <p className="notice">A free Hevy account holds {FREE} routines and this week has {routines.length} days. You need Hevy Pro for all of them, or send the first {FREE} days.</p>}
@@ -201,7 +205,7 @@ function Send(p: SendProps) {
       {res?.state === 'edited' && (
         <div className="notice" role="alert">
           <p>{res.days.map((d) => routines[d]!.title).join(', ')} changed in Hevy since the last time. Writing week {week} replaces those changes. Nothing was written yet.</p>
-          <button className="main" disabled={busy} onClick={() => void push({ overwriteEdits: true, only: routines.length })}>Replace with week {week}</button>
+          <button className="main" disabled={busy} onClick={() => void push({ overwriteEdits: true })}>Replace with week {week}</button>
         </div>
       )}
       {res?.state === 'wait' && <p className="notice" role="alert">Hevy asked for a break after {res.written} of {res.total} routines. Wait five minutes and press the button again; finished ones are not written twice.</p>}

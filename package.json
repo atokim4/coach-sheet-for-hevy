@@ -11,7 +11,8 @@
     "check": "tsc --noEmit",
     "test": "vitest run",
     "build": "vite build && node scripts/build-worker.mjs",
-    "walk": "npm run build && node test/walk.ts"
+    "walk": "npm run build && node test/walk.ts",
+    "cpu": "npm run build && node test/cpu.ts"
   },
   "dependencies": {
     "@fontsource-variable/sofia-sans": "6.0.0",

@@ -2,13 +2,16 @@
 import type { RoutineBody, RoutineSet } from '../core/routine.ts';
 import { digest } from './crypto.ts';
 import { connect, HevyError, Reconnect, type Env } from './hevy.ts';
-import { catchUp, currentPlan, disconnect, drainInbox, finished, listTemplates, pushWeek, tagOf, takeOver, webhook, type Week } from './sync.ts';
+import { catchUp, currentPlan, disconnect, drainInbox, finished, listTemplates, pushWeek, settle, tagOf, webhook, type Week } from './sync.ts';
 
 const DAY = 86_400_000;
 const SESSION = '__Host-session', STATE = '__Host-state';
 const SESSION_DAYS = 60;
 const PUSH_LEASE = 90_000;
 const MAX_BODY = 200_000;
+const HELPING = 30;
+/** Errors that already say what to do. */
+const OURS = new Set(['token', 'busy', 'slow', 'too many', 'events']);
 
 const json = (status: number, body: unknown, headers: HeadersInit = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers } });
@@ -22,6 +25,8 @@ function redirect(to: string, set: string[]): Response {
   for (const c of set) headers.append('set-cookie', c);
   return new Response(null, { status: 302, headers });
 }
+
+const markOf = async (user: string) => (await digest(`page ${user}`)).slice(0, 16);
 
 async function whoIs(env: Env, req: Request): Promise<string | null> {
   const c = cookies(req).get(SESSION);
@@ -81,7 +86,7 @@ export async function handle(req: Request, env: Env, later: (p: Promise<unknown>
       const raw = await body(req);
       if (!raw) return new Response(null, { status: 413 });
       const r = await webhook(env, raw, req.headers.get('hevy-signature'));
-      if (r.user) later(drainInbox(env, r.user).catch(() => {})); // stays in the inbox; the next visit fetches it
+      if (r.user) later(drainInbox(env, r.user, r.workout).catch(() => {})); // stays in the inbox; the next visit fetches it
       return new Response(null, { status: r.status });
     }
     if (at === 'GET /api/auth/start') {
@@ -97,7 +102,8 @@ export async function handle(req: Request, env: Env, later: (p: Promise<unknown>
       if (!code) return redirect(url.searchParams.get('error') === 'access_denied' ? '/?hevy=declined' : '/?hevy=failed', [clear]);
       let who;
       try { who = await connect(env, code); } catch { return redirect('/?hevy=failed', [clear]); }
-      const token = random();
+      const token = random(), old = cookies(req).get(SESSION);
+      if (old) await env.DB.prepare('DELETE FROM session WHERE id = ?').bind(await digest(old)).run();
       await env.DB.prepare('INSERT INTO session (id, user_id, until) VALUES (?, ?, ?)').bind(await digest(token), who.userId, env.now() + SESSION_DAYS * DAY).run();
       later(sweep(env).catch(() => {}));
       return redirect('/?hevy=connected', [clear, cookie(SESSION, token, SESSION_DAYS * 86_400)]);
@@ -113,9 +119,12 @@ export async function handle(req: Request, env: Env, later: (p: Promise<unknown>
       later(sweep(env).catch(() => {}));
       await env.DB.prepare('UPDATE account SET seen_at = ? WHERE user_id = ?').bind(env.now(), user).run();
       const a = await env.DB.prepare('SELECT username, broken FROM account WHERE user_id = ?').bind(user).first<{ username: string; broken: number }>();
-      return json(200, { connected: true, username: a?.username ?? '', broken: Boolean(a?.broken), plan: await currentPlan(env, user) });
+      return json(200, { connected: true, me: await markOf(user), username: a?.username ?? '', broken: Boolean(a?.broken), plan: await currentPlan(env, user) });
     }
     if (!user) return problem(401, 'signed out', 'Please connect Hevy first.');
+
+    // A page opened as one person must not act for another who signed in from a second tab since.
+    if (req.method !== 'GET' && req.headers.get('x-account') !== (await markOf(user))) return problem(409, 'account', 'This browser is now connected to another Hevy account. Reload the page and look before you go on.');
 
     if (at === 'POST /api/disconnect') {
       await disconnect(env, user);
@@ -129,25 +138,32 @@ export async function handle(req: Request, env: Env, later: (p: Promise<unknown>
       const week = readWeek(b);
       if (!week || !b) return problem(400, 'plan', 'This week could not be read. Please reload the page and try again.');
       // Two tabs or a double click must not create the routines twice.
-      const got = await env.DB.prepare('UPDATE account SET busy_until = ?1 WHERE user_id = ?2 AND busy_until < ?3').bind(env.now() + PUSH_LEASE, user, env.now()).run();
+      const until = env.now() + PUSH_LEASE;
+      const got = await env.DB.prepare('UPDATE account SET busy_until = ?1 WHERE user_id = ?2 AND busy_until < ?3').bind(until, user, env.now()).run();
       if (!got.meta.changes) return problem(409, 'busy', 'This week is being written already. Give it a minute.');
       try {
-        await takeOver(env, user, week.planId);
         return json(200, await pushWeek(env, user, week, { overFreeLimit: b.overFreeLimit === true, overwriteEdits: b.overwriteEdits === true }));
       } finally {
-        await env.DB.prepare('UPDATE account SET busy_until = 0 WHERE user_id = ?').bind(user).run();
+        await env.DB.prepare('UPDATE account SET busy_until = 0 WHERE user_id = ? AND busy_until = ?').bind(user, until).run();
       }
     }
     if (at === 'POST /api/sync') {
       const plan = url.searchParams.get('plan') ?? '';
-      await drainInbox(env, user);
-      await catchUp(env, user);
-      return json(200, await finished(env, user, plan));
+      // In small steps, because one request may not compute for long: first look for new workouts, then hand the stored ones over in helpings.
+      const from = /^\d{1,6}$/.exec(url.searchParams.get('from') ?? '');
+      if (!from) {
+        await settle(env, user);
+        if (await catchUp(env, user)) return json(200, { finished: [], again: true });
+        await drainInbox(env, user);
+        return json(200, { finished: [], next: 0 });
+      }
+      const list = await finished(env, user, plan, Number(from[0]), HELPING);
+      return json(200, { finished: list, ...(list.length === HELPING ? { next: Number(from[0]) + HELPING } : {}) });
     }
     return problem(404, 'not found', 'There is nothing here.');
   } catch (e) {
     if (e instanceof Reconnect) return problem(401, 'reconnect', 'Hevy ended this connection. Please connect again.');
-    if (e instanceof HevyError) return problem(e.status === 429 ? 429 : 502, 'hevy', e.status === 429 ? e.message : `Hevy did not accept this: ${e.message}`);
+    if (e instanceof HevyError) return problem(e.status === 429 ? 429 : 502, 'hevy', e.status === 429 || OURS.has(e.code) ? e.message : `Hevy did not accept this: ${e.message}`);
     console.error(e instanceof Error ? e.name : 'error'); // never the message: it may hold an answer from Hevy
     return problem(502, 'connection', 'Hevy could not be reached. Nothing is lost, please try again.');
   }

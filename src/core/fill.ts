@@ -1,5 +1,5 @@
 /** Finished workouts -> the coach's own file. Writes into empty cells only; everything else is told, not hidden. */
-import { cellAt, isBlank, ref, type Book, type Unit, type Write } from './grid.ts';
+import { cellAt, isBlank, mergeAt, ref, type Book, type Unit, type Write } from './grid.ts';
 import { hasPlace, LB, round, type Did, type Plan, type PlanDay, type PlanExercise, type PlanSet, type Slot } from './plan.ts';
 
 export interface DoneSet { type: string; weight_kg: number | null; reps: number | null; distance_meters: number | null; duration_seconds: number | null; rpe: number | null }
@@ -30,12 +30,12 @@ const numberOrText = (list: (string | number | null)[]): string | number | null 
   return list.length === 1 ? list[0]! : list.map((x) => x ?? '-').join(', ');
 };
 
-function valuesFor(did: Did, sets: DoneSet[], u: Unit, ownRpe = Boolean(did.rpe)): [number, string | number | null][] {
+function valuesFor(did: Did, sets: DoneSet[], unitAt: (col: number) => Unit, ownRpe = Boolean(did.rpe)): [number, string | number | null][] {
   const out: [number, string | number | null][] = [];
   if (!sets.length) return out;
-  if (did.both) out.push([did.both, sets.map((s) => both(s, u, !ownRpe)).join(', ')]);
+  if (did.both) out.push([did.both, sets.map((s) => both(s, unitAt(did.both!), !ownRpe)).join(', ')]);
   if (did.load) {
-    const w = sets.map((s) => weight(s, u));
+    const w = sets.map((s) => weight(s, unitAt(did.load!)));
     out.push([did.load, new Set(w).size === 1 ? w[0]! : numberOrText(w)]);
   }
   if (did.reps) out.push([did.reps, numberOrText(sets.map((s) => (s.reps !== null ? s.reps : amount(s))))]);
@@ -120,19 +120,28 @@ export function fill(book: Book, plan: Plan, finished: Finished[]): Filled {
     }
   }
 
-  function fillSlot(e: PlanExercise, slot: Slot, sets: DoneSet[], unit: Unit, tell: (kind: Difference['kind'], detail: string) => void): void {
+  function fillSlot(e: PlanExercise, slot: Slot, sets: DoneSet[], ofPlan: Unit, tell: (kind: Difference['kind'], detail: string) => void): void {
     if (!sets.length) return;
+    const unit = slot.unit ?? ofPlan, unitAt = (col: number) => slot.units?.[col] ?? unit;
     if (!hasPlace(slot)) {
       if (slot.block) put(e, slot.row, slot.block, sets.map((s) => both(s, unit, true)).join(', '), tell);
       return;
     }
-    for (const [col, value] of valuesFor(slot.did, sets, unit)) if (value !== null) put(e, slot.row, col, value, tell);
+    for (const [col, value] of valuesFor(slot.did, sets, unitAt)) if (value !== null) put(e, slot.row, col, value, tell);
+    for (const l of slot.lost ?? []) {
+      const m = mergeAt(grid(e.sheet), slot.row, l.col), some = l.set === null ? sets : sets.slice(l.set - 1, l.set);
+      for (const [col, value] of valuesFor({ [l.what]: l.col }, some, unitAt)) {
+        // One cell merged over all sets of an exercise says it once for all of them.
+        const said = m && m.c1 === col && e.slots.some((s) => s.row === m.r1) && writes.get(`${e.sheet}!${ref(m.r1, m.c1)}`)?.value === value;
+        if (value !== null && !said) tell('no room', `${{ both: 'Sets', load: 'Weight', reps: 'Reps', sets: 'Number of sets', rpe: 'RPE' }[l.what]} ${value}: ${ref(slot.row, col)} is part of a merged cell`);
+      }
+    }
     if (!slot.perSet.length) return;
     const room = [...slot.perSet].sort((a, b) => a.set - b.set);
     sets.forEach((s, i) => {
       const p = room.find((x) => x.set === i + 1);
       if (!p) { if (!Object.keys(slot.did).some((k) => k === 'both')) tell('no room', `Set ${i + 1}: ${both(s, unit, true)}`); return; }
-      for (const [col, value] of valuesFor(p.did, [s], unit, Boolean(slot.did.rpe || p.did.rpe))) if (value !== null) put(e, slot.row, col, typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value, tell);
+      for (const [col, value] of valuesFor(p.did, [s], unitAt, Boolean(slot.did.rpe || p.did.rpe))) if (value !== null) put(e, slot.row, col, typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value, tell);
     });
   }
 

@@ -5,22 +5,42 @@ import type { RoutineBody } from '../../src/core/routine.ts';
 import type { Pushed } from '../../src/server/sync.ts';
 
 export type { Pushed };
-export interface Session { connected: boolean; closed?: boolean; username?: string; broken?: boolean; plan?: { planId: string; week: number } | null }
+export interface Session { connected: boolean; closed?: boolean; me?: string; username?: string; broken?: boolean; plan?: { planId: string; week: number; half?: true } | null }
 export interface PushBody { planId: string; week: number; days: RoutineBody[]; overFreeLimit?: boolean; overwriteEdits?: boolean }
 export class ApiError extends Error { code: string; constructor(code: string, message: string) { super(message); this.code = code; } }
 
+/** Whose page this is. The server refuses to act when the browser has been connected to someone else since. */
+let me = '';
+
 async function ask<T>(path: string, body?: unknown): Promise<T> {
   let r: Response;
-  try { r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); }
+  try { r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json', 'x-account': me }, body: JSON.stringify(body) }); }
   catch { throw new ApiError('offline', 'No connection. Your file and answers are safe in this browser; try again when you are online.'); }
   const b = await r.json().catch(() => null) as (T & { error?: string; message?: string }) | null;
   if (!r.ok || b === null) throw new ApiError(b?.error ?? 'server', b?.message ?? 'Something went wrong on our side. Please try again.');
   return b;
 }
-export const session = () => ask<Session>('/api/session');
+export async function session(): Promise<Session> {
+  const s = await ask<Session>('/api/session');
+  if (me && s.me && s.me !== me) throw new ApiError('account', 'This browser is now connected to another Hevy account. Reload the page and look before you go on.');
+  me = s.me ?? '';
+  return s;
+}
 export const templates = () => ask<Template[]>('/api/templates');
 export const pushWeek = (b: PushBody) => ask<Pushed>('/api/push-week', b);
-export const sync = (planId: string) => ask<Finished[]>(`/api/sync?plan=${planId}`, {});
+/** The server first looks for new workouts, then hands the results over in helpings. */
+export async function sync(planId: string): Promise<Finished[]> {
+  const all = new Map<string, Finished>();
+  let from = '';
+  for (let i = 0; i < 200; i++) {
+    const r = await ask<{ finished: Finished[]; next?: number; again?: true }>(`/api/sync?plan=${planId}${from}`, {});
+    for (const f of r.finished) all.set(f.workout.id, f);
+    if (r.again) continue;
+    if (r.next === undefined) return [...all.values()];
+    from = `&from=${r.next}`;
+  }
+  throw new ApiError('too many', 'There are more workouts than this page can load. Please try again.');
+}
 export const disconnect = () => ask<{ gone: true }>('/api/disconnect', {});
 
 /** The demo's training week. Follows the plan the way people do: mostly. */

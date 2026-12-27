@@ -46,11 +46,19 @@ export function parseReps(input: string): Reps | null {
 }
 const whole = (n: number) => n >= 1 && n <= 100;
 
+/** "8/10/24" may be a day in 2024. */
+export function likeDate(input: string): boolean {
+  const m = /^(\d{1,2})([/-])(\d{1,2})\2(\d{2})$/.exec(clean(input).replace(/\s/g, ''));
+  if (!m) return false;
+  const [a, b, year] = [Number(m[1]), Number(m[3]), Number(m[4])];
+  return year >= 20 && year <= 35 && Math.min(a, b) <= 12 && Math.max(a, b) <= 31;
+}
+
 /** "12, 10, 8" or "12/10/8" or "12-10-8": one entry per set. */
 export function parseRepList(input: string): Reps[] | null {
   const t = clean(input).toLowerCase().replace(/\s*\breps?\b/g, '');
   const parts = t.includes(',') ? t.split(',') : /^\d+\+?(?:\s*\/\s*\d+\+?)+$/.test(t) ? t.split('/') : /^\d+(?:\s*-\s*\d+){2,}\+?$/.test(t) ? t.split('-') : null;
-  if (!parts || parts.length < 2 || parts.length > 12) return null;
+  if (!parts || parts.length < 2 || parts.length > 12 || likeDate(t)) return null;
   const list = parts.map(parseReps);
   return list.every((r): r is Reps => r !== null) ? list : null;
 }
@@ -63,6 +71,7 @@ const unitOf = (s: string | undefined): Unit | null => (!s ? null : /^k/.test(s)
 export function parseLoad(input: string): Load | 'text' | null {
   const t = clean(input).toLowerCase().replace(/^@\s*/, '');
   if (t === '' || t === '-') return { kind: 'none' };
+  if (/\d,\d{3}(?!\d)/.test(t)) return null; // 1,025: a thousand, or one and a bit?
   let m = new RegExp(`^(${NUM})\\s*(kgs?|kilos?|lbs?|pounds|#)?$`).exec(t);
   if (m) return { kind: 'weight', value: toNum(m[1]!), unit: unitOf(m[2]) };
   m = new RegExp(`^(${NUM})\\s*%(?:\\s*(?:of\\s*)?(?:1\\s*rm|tm|max|training max|e1rm))?$`).exec(t);

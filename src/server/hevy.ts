@@ -16,6 +16,8 @@ interface TokenReply { access_token: string; refresh_token: string; expires_in: 
 
 /** Longer than a token call may take, so two holders never overlap. */
 const LEASE = 20_000;
+/** A call that hangs longer than this is given up. */
+export const CALL = 10_000;
 const TOKEN_URL = 'https://hevy.com/api/token';
 const API = 'https://api.hevyapp.com';
 
@@ -58,14 +60,18 @@ async function accessToken(env: Env, userId: string, rejected?: string): Promise
       await env.DB.prepare("UPDATE account SET lease_until = 0, lease_by = '' WHERE user_id = ? AND lease_by = ?").bind(userId, me).run();
       throw e;
     }
-    if (res.status === 400 || res.status === 401) {
+    if (!res.ok) {
+      const said = ((await res.json().catch(() => null)) as { error?: unknown } | null)?.error;
+      const code = typeof said === 'string' ? said : '';
+      // Only a refused token ends the connection. A refused app (a wrong or just changed client secret) is our fault and must not cost anybody their data.
+      if (res.status !== 400 || /client/i.test(code)) {
+        await env.DB.prepare("UPDATE account SET lease_until = 0, lease_by = '' WHERE user_id = ? AND lease_by = ?").bind(userId, me).run();
+        console.error('token', res.status, code.slice(0, 40));
+        throw new HevyError(res.status, 'token', 'Hevy sign-in is not working right now. Nothing is lost, please try again later.');
+      }
       const gone = await env.DB.prepare("UPDATE account SET broken = 1, broken_at = ?, lease_until = 0, lease_by = '' WHERE user_id = ? AND lease_by = ? AND tokens = ?").bind(env.now(), userId, me, row.tokens).run();
       if (!gone.meta.changes) continue; // someone saved newer tokens meanwhile
       throw new Reconnect('Please connect Hevy again.');
-    }
-    if (!res.ok) {
-      await env.DB.prepare("UPDATE account SET lease_until = 0, lease_by = '' WHERE user_id = ? AND lease_by = ?").bind(userId, me).run();
-      throw new HevyError(res.status, 'token', 'Hevy is not answering right now.');
     }
     const n = (await res.json()) as TokenReply;
     const sealed = await seal(env.TOKEN_KEY, JSON.stringify({ access: n.access_token, refresh: n.refresh_token }), userId);
@@ -83,6 +89,7 @@ export async function call<T>(env: Env, userId: string, method: string, path: st
       method,
       headers: { authorization: `Bearer ${token}`, ...(body ? { 'content-type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(CALL),
     });
     if (res.ok) return (await res.json()) as T;
     if (res.status === 401 && i === 0) { token = await accessToken(env, userId, token); continue; }

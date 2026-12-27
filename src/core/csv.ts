@@ -1,4 +1,4 @@
-import { FileProblem, key, type Book, type Cell, type Grid } from './grid.ts';
+import { FileProblem, key, newGrid, type Book, type Cell } from './grid.ts';
 
 interface Field { raw: string; text: string }
 interface Line { fields: Field[]; eol: string }
@@ -63,7 +63,7 @@ export function openCsv(bytes: Uint8Array, name: string): Book {
   const delimiter = [',', ';', '\t'].map((d) => [d, widest(d)] as const).sort((a, b) => b[1] - a[1])[0]![0];
   const lines = split(body, delimiter);
 
-  const grid: Grid = { name, hidden: false, cells: new Map(), merges: [], maxRow: lines.length, maxCol: 0 };
+  const grid = { ...newGrid(name), maxRow: lines.length };
   lines.forEach((line, r) => line.fields.forEach((f, c) => {
     const t = f.text.trim();
     if (t === '') return;

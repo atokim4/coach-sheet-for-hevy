@@ -74,7 +74,7 @@ export const Sheet = memo(function Sheet({ grid, writes, marked = null, rows, hi
           ))}
         </tbody>
       </table>
-      {!rows && grid.maxRow > MAX_ROWS && <p className="cut">Only the first {MAX_ROWS} rows are drawn here. The whole sheet is read and filled.</p>}
+      {!rows && grid.maxRow > MAX_ROWS && <p className="cut">Only the first {MAX_ROWS} rows are drawn here. The rows below are read and filled too, down to row 5,000.</p>}
     </div>
   );
 });

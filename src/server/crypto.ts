@@ -1,6 +1,15 @@
 const text = new TextEncoder();
-const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
-const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+// Plain loops: spreading or iterating a stored workout costs ten times the encryption itself.
+function b64(b: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]!);
+  return btoa(s);
+}
+function unb64(s: string): Uint8Array<ArrayBuffer> {
+  const t = atob(s), out = new Uint8Array(t.length);
+  for (let i = 0; i < t.length; i++) out[i] = t.charCodeAt(i);
+  return out;
+}
 
 export async function verifySignature(raw: Uint8Array<ArrayBuffer>, header: string | null, secret: string): Promise<boolean> {
   const m = /^sha256=([0-9a-f]{64})$/i.exec(header ?? '');
@@ -11,7 +20,12 @@ export async function verifySignature(raw: Uint8Array<ArrayBuffer>, header: stri
 
 export const digest = async (s: string) => b64(new Uint8Array(await crypto.subtle.digest('SHA-256', text.encode(s))));
 
-const aes = (key: string) => crypto.subtle.importKey('raw', unb64(key), 'AES-GCM', false, ['encrypt', 'decrypt']);
+const keys = new Map<string, Promise<CryptoKey>>();
+function aes(key: string): Promise<CryptoKey> {
+  let k = keys.get(key);
+  if (!k) keys.set(key, (k = crypto.subtle.importKey('raw', unb64(key), 'AES-GCM', false, ['encrypt', 'decrypt'])));
+  return k;
+}
 
 /** `owner` is bound in, so a sealed value copied to another row does not open there. */
 export async function seal(key: string, value: string, owner: string): Promise<string> {

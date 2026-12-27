@@ -1,9 +1,9 @@
 /** File + answers + exercise list -> the plan, and what still has to be asked. Pure: run it again after each answer. */
-import { cellAt, colName, isBlank, mergeAt, ref, type Book, type Cell, type Grid, type Unit } from './grid.ts';
-import { findLayout, splitNameAndScheme, textOf, through, type Col, type Layout, type Segment, type Title } from './layout.ts';
+import { cellAt, colName, isBlank, key, LAST_COL, mergeAt, ref, type Book, type Cell, type Grid, type Unit } from './grid.ts';
+import { findLayout, MOST_ROWS, splitNameAndScheme, textOf, through, type Col, type Layout, type Segment, type Title } from './layout.ts';
 import { matchExercise, tokens, type Template } from './match.ts';
 import { WEEK_LABEL, headerText, headerUnit, saysDone, weeksOf, dayOf, type Kind } from './names.ts';
-import { clean, parseCount, parseLoad, parseLoadList, parseRepList, parseReps, parseRest, parseScheme, type Load, type Reps } from './rx.ts';
+import { clean, likeDate, parseCount, parseLoad, parseLoadList, parseRepList, parseReps, parseRest, parseScheme, type Load, type Reps } from './rx.ts';
 
 export type Answers = Record<string, string>;
 export type Question =
@@ -16,7 +16,11 @@ export type Question =
 
 export interface PlanSet { reps: number | null; range: [number, number] | null; seconds: number | null; meters: number | null; open: boolean; kg: number | null }
 export interface Did { both?: number; load?: number; reps?: number; sets?: number; rpe?: number }
-export interface Slot { row: number; from: number; count: number; did: Did; perSet: { set: number; did: Did }[]; block: number | null }
+export interface Slot { row: number; from: number; count: number; did: Did; perSet: { set: number; did: Did }[]; block: number | null;
+  /** The unit this row is planned in, and the units single result columns ask for. */
+  unit?: Unit; units?: Record<number, Unit>;
+  /** Result columns that are part of a merged cell here. */
+  lost?: { col: number; what: keyof Did; set: number | null }[] }
 export interface PlanExercise {
   sheet: string; name: string; nameRef: string; week: number;
   /** null = left out on purpose; the routine note says so. */
@@ -42,9 +46,9 @@ interface Draft { ex: PlanExercise; dayKey: string; dayLabel: string; loads: (Lo
 export function analyze(book: Book, answers: Answers, catalog: Template[]): Analysis {
   const questions = new Map<string, Question>();
   const notices: string[] = [];
-  const ask = (q: Question): string | null => {
+  const ask: Ask = (q, again) => {
     const a = answers[q.id];
-    if (a === undefined) { if (!questions.has(q.id)) questions.set(q.id, q); return null; }
+    if (a === undefined || again) { if (!questions.has(q.id)) questions.set(q.id, q); return null; }
     return a;
   };
   const done = (plan: Plan | null): Analysis => ({ plan: questions.size ? null : plan, questions: [...questions.values()], notices });
@@ -52,6 +56,7 @@ export function analyze(book: Book, answers: Answers, catalog: Template[]): Anal
   let found = book.sheets.filter((g) => !g.hidden).map((g) => ({ g, layout: findLayout(g) })).filter((x) => x.layout.segments.length);
   for (const g of book.sheets) if (g.hidden && findLayout(g).segments.length) notices.push(`The hidden sheet "${g.name}" was not read.`);
   if (!found.length) { notices.push('No training table was found in this file.'); return done(null); }
+  for (const { g } of found) if (g.maxRow > MOST_ROWS && [...g.cells.values()].filter((c) => c.row > MOST_ROWS).length > 5) notices.push(`${g.name}: only the first ${MOST_ROWS} rows were read.`);
   const named = (x: { g: Grid }) => weeksOf(x.g.name) !== null || dayOf(x.g.name) !== null;
   if (found.length > 1 && !found.every(named)) {
     const options = found.map((x) => x.g.name);
@@ -62,6 +67,8 @@ export function analyze(book: Book, answers: Answers, catalog: Template[]): Anal
   }
 
   for (const { g, layout } of found) {
+    leaveHidden(g, layout, notices);
+    if (layout.segments.some((s) => s.cols.some((c) => c.role && unsolvedBelow(g, s, c.col)))) notices.push(`${g.name}: this file was saved without the results of some formulas. Open it in your spreadsheet program and save it once, then it needs fewer questions.`);
     settleColumns(g, layout, ask);
     if (layout.old) notices.push(`${g.name}: everything from row ${layout.old.row} on ("${layout.old.text}") was not read.`);
   }
@@ -71,6 +78,11 @@ export function analyze(book: Book, answers: Answers, catalog: Template[]): Anal
   const drafts: Draft[] = [];
   for (const { g, layout } of found) for (const seg of layout.segments) readSegment(g, layout, seg, ask, drafts, notices, (name) => matchExercise(name, catalog).sure !== null);
   if (!drafts.length) { notices.push('The tables hold no exercises.'); return done(null); }
+
+  for (const { g } of found) {
+    const rows = new Map(drafts.filter((d) => d.ex.sheet === g.name).flatMap((d) => d.ex.slots.filter((s) => g.hiddenRows.has(s.row)).map((s) => [s.row, d.ex.name] as const)));
+    if (rows.size) notices.push(`${g.name}: ${rows.size === 1 ? 'one hidden row was' : `${rows.size} hidden rows were`} read too: ${[...new Set(rows.values())].slice(0, 4).join(', ')}${new Set(rows.values()).size > 4 ? ' and more' : ''}.`);
+  }
 
   const unit = settleUnit(found, drafts, ask);
   settleExercises(drafts, catalog, ask, notices);
@@ -93,7 +105,22 @@ export function analyze(book: Book, answers: Answers, catalog: Template[]): Anal
   return done({ unit: unit!, blocks, weeks: [...weeks].sort((a, b) => a[0] - b[0]).map(([number, days]) => ({ number, days: [...days.values()] })) });
 }
 
-type Ask = (q: Question) => string | null;
+/** `again`: the answer given before could not be read. */
+type Ask = (q: Question, again?: boolean) => string | null;
+
+const unsolvedBelow = (g: Grid, s: Segment, col: number) => { for (let r = s.headerRow + 1; r <= s.endRow; r++) if (cellAt(g, r, col)?.unsolved) return true; return false; };
+
+/** Two columns for the same thing, one of them hidden: the coach means the one that shows. */
+function leaveHidden(g: Grid, layout: Layout, notices: string[]): void {
+  for (const s of layout.segments) s.cols = s.cols.filter((c) => {
+    const twin = c.role && g.hiddenCols.has(c.col) && s.cols.some((o) => o !== c && !g.hiddenCols.has(o.col) && o.role?.kind === c.role!.kind && o.week === c.week && o.set === c.set);
+    if (twin) { const n = `${g.name}: the hidden column ${colName(c.col)} ("${c.header}") was not read.`; if (!notices.includes(n)) notices.push(n); }
+    return !twin;
+  });
+}
+
+/** Nothing there, or a formula that came to nothing. */
+const saysNothing = (c: Cell | undefined) => isBlank(c) || (c!.formula && !c!.unsolved && c!.text === '' && c!.num === null && !c!.date && c!.seconds === null);
 
 function bodyCells(g: Grid, layout: Layout, cols: Col[]): Cell[] {
   const out: Cell[] = [];
@@ -240,7 +267,11 @@ function readSegment(g: Grid, layout: Layout, seg: Segment, ask: Ask, drafts: Dr
     }
     if (isTitle(r) || layout.groupRows.has(r) || layout.maxTables.some((m) => m.labelCol === seg.exCol && r >= m.r1 && r <= m.r2)) continue;
     const name = textOf(cellAt(g, r, seg.exCol));
-    const filled = planCols.some((c) => { const x = cellAt(g, r, c.col); return !isBlank(x) && !x!.total; });
+    const filled = planCols.some((c) => { const x = cellAt(g, r, c.col); return !saysNothing(x) && !x!.total; });
+    if (cellAt(g, r, seg.exCol)?.unsolved) {
+      if (filled) notices.push(`${g.name}, row ${r}: the exercise name is a formula without a saved result, so the row was not used.`);
+      continue;
+    }
     if (name) {
       const rest = seg.cols.filter((c) => c.col > seg.exCol).map((c) => cellAt(g, r, c.col)).filter((c) => !isBlank(c));
       if (rest.length && rest.every((c) => c!.total)) continue; // "Sets logged today | =COUNTA(...)"
@@ -308,10 +339,23 @@ function readExercise(g: Grid, seg: Segment, cols: Col[], rawName: string, rows:
   const nameRef = ref(rows[0]!, seg.exCol);
   let skipped = false;
 
-  /** The cell's text, or the lifter's own wording for it once asked. null = still open. */
-  const settle = (row: number, col: number, role: string, found: string, suggestions: string[]): string | null =>
-    ask({ id: `cell:${g.name}!${ref(row, col)}`, kind: 'cell', text: `What does "${found}" mean for ${name}?`, sheet: g.name, ref: ref(row, col), role, found, exercise: name, suggestions });
-  const dateHint = (c: Cell | undefined) => (c?.date ? [`${c.date.month}-${c.date.day}`, `${c.date.day}-${c.date.month}`] : []);
+  /** The cell's text, or the lifter's own wording for it once asked. null = still open. An empty answer means: leave it out. */
+  const settle = (row: number, col: number, role: string, found: string, suggestions: string[], reads: (a: string) => boolean): string | null => {
+    const text = `What does "${found}" mean for ${name}?`;
+    const q: Question = { id: `cell:${g.name}!${ref(row, col)}`, kind: 'cell', text, sheet: g.name, ref: ref(row, col), role, found, exercise: name, suggestions };
+    const a = ask(q);
+    return a === null || clean(a) === '' || reads(a) ? a : ask({ ...q, text: `"${a}" could not be read here. ${text}` }, true);
+  };
+  /** What stood there before the spreadsheet program made a date of it: 8-10, 3x5 or 22.5. */
+  const dateHint = (c: Cell | undefined, role: 'reps' | 'scheme' | 'load' | 'sets'): string[] => {
+    if (!c?.date) return likeDate(textOf(c)) && role !== 'load' ? [clean(c!.text).split(/\s*[/-]\s*/).join(', ')] : [];
+    const { day, month } = c.date, low = Math.min(day, month), high = Math.max(day, month);
+    if (role === 'sets') return [...new Set([`${low}`, `${high}`])];
+    if (role === 'load') return [...new Set([`${day}.${month}`, `${month}.${day}`])];
+    if (role === 'scheme') return [...new Set([`${low}x${high}`, `${high}x${low}`])];
+    return [low === high ? `${low}` : `${low}-${high}`];
+  };
+  const readsLoad = (a: string) => parseLoad(a) !== null, readsScheme = (a: string) => parseScheme(a) !== null;
   const shown = (c: Cell | undefined) => (c?.date ? `${c.date.day}/${c.date.month}/${c.date.year}` : textOf(c) || (c?.formula ? '(formula without a result)' : ''));
 
   const perSetPlan = cols.filter((c) => c.set !== null && c.role && ['reps', 'load', 'scheme'].includes(c.role.kind));
@@ -319,15 +363,15 @@ function readExercise(g: Grid, seg: Segment, cols: Col[], rawName: string, rows:
 
   for (const row of rows) {
     const from = sets.length;
-    const at = (kind: Kind) => { const c = of(kind).filter((x) => x.set === null).find((x) => !isBlank(through(g, row, x.col))); return c ? { c, cell: through(g, row, c.col)! } : null; };
+    const at = (kind: Kind) => { const c = of(kind).filter((x) => x.set === null).find((x) => !saysNothing(through(g, row, x.col))); return c ? { c, cell: through(g, row, c.col)! } : null; };
     const add = (reps: Reps, load: Load | null) => { sets.push({ ...reps, kg: null }); loads.push(load); };
     let open = false;
 
     const readLoad = (count: number): (Load | null)[] | null => {
       // Next to a percentage, a worked-out weight is the clearer instruction.
       const isPercent = (c: Col) => (c.role as { percent?: boolean }).percent || /%|percent/.test(headerText(c.header));
-      const some = of('load').filter((x) => x.set === null).map((c) => ({ c, cell: through(g, row, c.col)! })).filter((x) => !isBlank(x.cell));
-      const usable = some.filter((x) => shown(x.cell) !== '(formula without a result)');
+      const some = of('load').filter((x) => x.set === null).map((c) => ({ c, cell: through(g, row, c.col)! })).filter((x) => !saysNothing(x.cell));
+      const usable = some.filter((x) => !x.cell.unsolved);
       const l = usable.find((x) => !isPercent(x.c)) ?? usable[0] ?? some[0];
       const other = usable.find((x) => x !== l);
       if (l && other) notes.push(`${isPercent(other.c) && other.cell.num !== null && other.cell.num <= 1.5 ? `${round(other.cell.num * 100, 1)}%` : shown(other.cell)}${isPercent(other.c) ? ' of max' : ''}`);
@@ -342,13 +386,13 @@ function readExercise(g: Grid, seg: Segment, cols: Col[], rawName: string, rows:
         if (bare && percent && !unclear) { const v = l.cell.num!; return Array(count).fill({ kind: 'percent', value: v <= 1.5 ? v * 100 : v }); }
         const list = unclear ? null : parseLoadList(text);
         if (list && list.length === count) return list.map((x) => (percent && x.kind === 'weight' ? { kind: 'percent', value: x.value } : x));
-        const one = unclear || list || (l.cell.date && tries === 0) ? null : parseLoad(text);
+        const one = unclear || list || ((l.cell.date || l.cell.unsolved) && tries === 0) ? null : parseLoad(text);
         if (one === 'text') { notes.push(/^\s*(?:rpe|rir|bw|body)/i.test(text) ? text : `Load: ${text}`); return Array(count).fill(null); }
         if (one) {
           if (one.kind === 'weight') return Array(count).fill(percent && !one.unit ? { kind: 'percent', value: one.value } : { ...one, unit: one.unit ?? l.cell.unit ?? l.c.role?.unit ?? null });
           return Array(count).fill(one.kind === 'none' ? null : one);
         }
-        const a = settle(row, l.c.col, 'load', text, dateHint(l.cell));
+        const a = settle(row, l.c.col, 'load', text, l.cell.date ? dateHint(l.cell, 'load') : /\d,\d{3}(?!\d)/.test(text) ? [text.replace(/,(?=\d{3})/g, ''), text.replace(',', '.')] : [], (x) => { const many = parseLoadList(x); return many ? many.length === count : readsLoad(x); });
         if (a === null) return null;
         if (clean(a) === '') { notes.push(`Load: ${text}`); return Array(count).fill(null); }
         text = a;
@@ -376,7 +420,7 @@ function readExercise(g: Grid, seg: Segment, cols: Col[], rawName: string, rows:
         let got = rp || s ? read(shown(main.cell)) : { reps: { reps: null, range: null, seconds: null, meters: null, open: false }, load: null };
         if (main.cell.date) got = null;
         if (!got) {
-          const a = settle(row, main.c.col, 'reps', shown(main.cell), dateHint(main.cell));
+          const a = settle(row, main.c.col, 'reps', shown(main.cell), dateHint(main.cell, 'reps'), (x) => read(x) !== null);
           if (a === null) { open = true; continue; }
           got = clean(a) ? read(a) : null;
           if (!got) { notes.push(`${main.c.header}: ${shown(main.cell)}`); continue; }
@@ -385,7 +429,7 @@ function readExercise(g: Grid, seg: Segment, cols: Col[], rawName: string, rows:
           const l = parseLoad(shown(ld!.cell));
           if (l && l !== 'text') got.load = l.kind === 'weight' ? { ...l, unit: l.unit ?? ld!.cell.unit ?? ld!.c.role?.unit ?? null } : l.kind === 'none' ? null : l;
           else if (l === 'text') notes.push(`Set ${n}: ${shown(ld!.cell)}`);
-          else { const a = settle(row, ld!.c.col, 'load', shown(ld!.cell), []); if (a === null) { open = true; continue; } const v = parseLoad(a); got.load = v && v !== 'text' && v.kind !== 'none' ? v : null; }
+          else { const a = settle(row, ld!.c.col, 'load', shown(ld!.cell), dateHint(ld!.cell, 'load'), readsLoad); if (a === null) { open = true; continue; } const v = parseLoad(a); got.load = v && v !== 'text' && v.kind !== 'none' ? v : null; }
         }
         sources['sets'] ??= ref(row, main.c.col);
         add(got.reps, got.load);
@@ -407,7 +451,7 @@ function readExercise(g: Grid, seg: Segment, cols: Col[], rawName: string, rows:
           resolved = true;
           break;
         }
-        const a = settle(row, scheme.col, 'scheme', shown(scheme.cell) || text, dateHint(scheme.cell));
+        const a = settle(row, scheme.col, 'scheme', shown(scheme.cell) || text, dateHint(scheme.cell, setsAt ? 'reps' : 'scheme'), (x) => readsScheme(x) || Boolean(setsAt && parseCount(textOf(setsAt.cell)) && parseReps(x)));
         if (a === null) { open = true; break; }
         if (clean(a) === '') { notes.push(text); resolved = true; break; }
         text = a;
@@ -422,7 +466,7 @@ function readExercise(g: Grid, seg: Segment, cols: Col[], rawName: string, rows:
         sources['sets'] ??= ref(row, setsAt.c.col);
         count = setsAt.cell.date ? null : parseCount(textOf(setsAt.cell));
         if (count === null) {
-          const a = settle(row, setsAt.c.col, 'sets', shown(setsAt.cell), setsAt.cell.date ? dateHint(setsAt.cell)[0]!.split('-') : (shown(setsAt.cell).match(/\d+/g) ?? []));
+          const a = settle(row, setsAt.c.col, 'sets', shown(setsAt.cell), setsAt.cell.date ? dateHint(setsAt.cell, 'sets') : (shown(setsAt.cell).match(/\d+/g) ?? []), (x) => parseCount(x) !== null);
           if (a === null) open = true; else { count = parseCount(a); notes.push(`Sets: ${shown(setsAt.cell)}`); }
         }
       }
@@ -439,14 +483,14 @@ function readExercise(g: Grid, seg: Segment, cols: Col[], rawName: string, rows:
           // "3x10" typed into the reps column
           const s = usable ? parseScheme(text) : null;
           if (s && (count === null || count === s.sets.length)) { list = s.sets.map((x) => x.reps); count = list.length; break; }
-          const a = settle(row, repsAt.c.col, 'reps', shown(repsAt.cell), dateHint(repsAt.cell));
+          const a = settle(row, repsAt.c.col, 'reps', shown(repsAt.cell), dateHint(repsAt.cell, 'reps'), (x) => { const many = parseRepList(x) ?? parseScheme(x)?.sets; return Boolean(many && (count === null || many.length === count)) || parseReps(x) !== null; });
           if (a === null) { open = true; break; }
           if (clean(a) === '') { notes.push(`Reps: ${text}`); got = { reps: null, range: null, seconds: null, meters: null, open: false }; break; }
           text = a;
         }
         if (!open && (list || got)) {
           if (count === null && !setsAt) {
-            const a = settle(row, repsAt.c.col, 'count', text, []);
+            const a = settle(row, repsAt.c.col, 'count', text, [], (x) => readsScheme(x) || parseCount(x) !== null);
             const s = a === null ? null : parseScheme(a);
             if (a === null) open = true;
             else if (s) { list = s.sets.map((x) => x.reps); count = list.length; }
@@ -460,14 +504,14 @@ function readExercise(g: Grid, seg: Segment, cols: Col[], rawName: string, rows:
           }
         }
       } else if (count !== null && !open) {
-        const a = settle(row, seg.exCol, 'scheme', `${count} sets, no reps given`, []);
+        const a = settle(row, seg.exCol, 'scheme', `${count} sets, no reps given`, [], readsScheme);
         if (a === null) open = true;
         else {
           const s = parseScheme(a), own = s ? readLoad(s.sets.length) : [];
           if (s && own) s.sets.forEach((x, i) => add(x.reps, x.load ?? own[i] ?? null));
         }
       } else if (!open && count === null) {
-        const a = settle(row, seg.exCol, 'scheme', name, []);
+        const a = settle(row, seg.exCol, 'scheme', name, [], readsScheme);
         if (a === null) open = true;
         else {
           const s = parseScheme(a);
@@ -481,13 +525,17 @@ function readExercise(g: Grid, seg: Segment, cols: Col[], rawName: string, rows:
     if (rpe) {
       const t = textOf(rpe.cell);
       const label = /rir/i.test(rpe.c.header) && !/rpe/i.test(rpe.c.header) ? 'RIR' : 'RPE';
-      const line = /[a-z]/i.test(t) ? t : rpe.cell.date ? '' : `${label} ${t}`;
+      const day = rpe.cell.date;
+      const line = /[a-z]/i.test(t) ? t : day ? `${label} ${Math.max(day.day, day.month) <= 10 ? `${Math.min(day.day, day.month)}-${Math.max(day.day, day.month)}` : shown(rpe.cell)}` : `${label} ${t}`;
       if (line) notes.push(rows.length > 1 && sets.length > from ? `Set ${from + 1}: ${line}` : line);
     }
     const slot: Slot = { row, from, count: sets.length - from, did: {}, perSet: [], block: null };
     for (const c of cols) {
       const target = ({ did: 'both', didLoad: 'load', didReps: 'reps', didSets: 'sets', didRpe: 'rpe' } as Partial<Record<Kind, keyof Did>>)[c.role?.kind as Kind];
-      if (!target || !canWrite(g, row, c.col)) continue;
+      if (!target) continue;
+      if (!canWrite(g, row, c.col)) { (slot.lost ??= []).push({ col: c.col, what: target, set: c.set }); continue; }
+      const u = g.emptyUnits.get(key(row, c.col)) ?? c.role!.unit ?? headerUnit(c.header);
+      if (u) (slot.units ??= {})[c.col] = u;
       if (c.set === null) slot.did[target] ??= c.col;
       else {
         let p = slot.perSet.find((x) => x.set === c.set);
@@ -495,6 +543,8 @@ function readExercise(g: Grid, seg: Segment, cols: Col[], rawName: string, rows:
         p.did[target] ??= c.col;
       }
     }
+    const planned = new Set(loads.slice(from).map((l) => (l?.kind === 'weight' ? l.unit : null)).filter((u) => u !== null));
+    if (planned.size === 1) slot.unit = [...planned][0]!;
     slots.push(slot);
   }
 
@@ -517,7 +567,7 @@ function readExercise(g: Grid, seg: Segment, cols: Col[], rawName: string, rows:
       sources['notes'] = ref(first, c.col);
       // "use 60 kg" in the notes and no weight anywhere else: a weight, or a remark about one?
       if (sets.length && !loads.some(Boolean) && !of('load').some((x) => !isBlank(through(g, first, x.col))) && /\d\s*(?:kgs?|kilos?|lbs?|pounds)\b/i.test(t)) {
-        const a = settle(first, c.col, 'load', t, [/\d+(?:[.,]\d+)?\s*(?:kgs?|kilos?|lbs?|pounds)\b/i.exec(t)![0]]);
+        const a = settle(first, c.col, 'load', t, [/\d+(?:[.,]\d+)?\s*(?:kgs?|kilos?|lbs?|pounds)\b/i.exec(t)![0]], readsLoad);
         const l = a ? parseLoad(a) : null;
         if (l && l !== 'text' && l.kind !== 'none') for (let i = 0; i < loads.length; i++) loads[i] = l;
       }
@@ -537,8 +587,9 @@ function loses(text: string): boolean {
 }
 
 function settleUnit(found: { g: Grid; layout: Layout }[], drafts: Draft[], ask: Ask): Unit | null {
-  const seen = new Set<Unit>();
-  for (const d of drafts) for (const l of d.loads) if (l?.kind === 'weight' && l.unit) seen.add(l.unit);
+  const seen = new Set<Unit>(), marked = new Set<Unit>();
+  let bare = false;
+  for (const d of drafts) for (const l of d.loads) if (l?.kind === 'weight') { if (l.unit) marked.add(l.unit); else bare = true; }
   for (const { g, layout } of found) {
     for (const s of layout.segments) for (const c of s.cols) { const u = c.role?.unit ?? headerUnit(c.header); if (u) seen.add(u); }
     for (const c of g.cells.values()) {
@@ -546,6 +597,8 @@ function settleUnit(found: { g: Grid; layout: Layout }[], drafts: Draft[], ask: 
       if (m) seen.add(/^k/i.test(m[1]!) ? 'kg' : 'lb');
     }
   }
+  // A single "20 lb" says nothing about the bare numbers around it.
+  if (seen.size || !bare) for (const u of marked) seen.add(u);
   if (seen.size === 1) return [...seen][0]!;
   const a = ask({ id: 'unit', kind: 'unit', text: 'Are the weights in this sheet in kg or lb?', suggestion: null });
   return a === 'kg' || a === 'lb' ? a : null;
@@ -621,7 +674,11 @@ function placeBlocks(grids: Grid[], drafts: Draft[]): Block[] {
     const segCols = [...new Set(mine.map((d) => d.col))].sort((a, b) => a - b);
     const weeks = [...new Set(mine.map((d) => d.ex.week))].sort((a, b) => a - b);
     const manyWeeks = new Set(drafts.map((d) => d.ex.week)).size > 1;
-    const base = Math.max(g.maxCol, ...g.merges.map((m) => m.c2)) + 2;
+    if (!mine.length) continue;
+    const from = Math.min(...mine.map((d) => d.seg.headerRow)), to = Math.max(...mine.flatMap((d) => d.ex.slots.map((s) => s.row)));
+    // A title merged over the whole sheet, or a stray cell in its last column, leaves no room to the right.
+    let base = Math.max(g.maxCol, ...g.merges.filter((m) => m.r2 >= from && m.r1 <= to).map((m) => m.c2)) + 2;
+    if (base + weeks.length * segCols.length > LAST_COL) base = Math.max(...mine.map((d) => Math.max(d.col, ...d.seg.cols.map((c) => c.col).filter((c) => c < LAST_COL / 2)))) + 2;
     const keys: string[] = [];
     // Weeks stacked below each other share a column; weeks that share rows get one each.
     const rowsOf = (w: number, c: number) => new Set(mine.filter((d) => d.ex.week === w && d.col === c).flatMap((d) => d.ex.slots.map((s) => s.row)));

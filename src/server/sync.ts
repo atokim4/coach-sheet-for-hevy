@@ -69,6 +69,9 @@ export async function settle(env: Env, user: string, routines?: Routine[]): Prom
   }
 }
 
+/** PUT refuses `rep_range: null`, although Hevy's document allows it. So a set without a range is sent without the field. */
+const asSent = (exercises: RoutineBody['exercises']) => exercises.map((e) => ({ ...e, sets: e.sets.map(({ rep_range, ...s }) => (rep_range ? { ...s, rep_range } : s)) }));
+
 /** No new write is begun later than this into a request, so the week's lock (90 s) outlives the last one. */
 const LAST_START = 60_000;
 
@@ -105,10 +108,11 @@ export async function pushWeek(env: Env, user: string, w: Week, may: { overFreeL
     const p = { day: t.day, plan_id: w.planId, week: w.week, routine_id: t.id, sent, began: env.now() };
     await env.DB.prepare('INSERT INTO pending (user_id, day, plan_id, week, routine_id, known, shape, sent, began) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) ON CONFLICT(user_id, day) DO UPDATE SET plan_id = ?3, week = ?4, routine_id = ?5, known = ?6, shape = ?7, sent = ?8, began = ?9')
       .bind(user, p.day, p.plan_id, p.week, p.routine_id, JSON.stringify(known), await shapeOf(w.days[t.day]!), sent, p.began).run();
+    const body = asSent(exercises);
     try {
       const saved = t.id
-        ? await call<{ routine: Routine }>(env, user, 'PUT', `/v1/routines/${t.id}`, { routine: { title, notes, exercises } })
-        : await call<{ routine: Routine }>(env, user, 'POST', '/v1/routines', { routine: { title, notes, folder_id: null, exercises } });
+        ? await call<{ routine: Routine }>(env, user, 'PUT', `/v1/routines/${t.id}`, { routine: { title, notes, exercises: body } })
+        : await call<{ routine: Routine }>(env, user, 'POST', '/v1/routines', { routine: { title, notes, folder_id: null, exercises: body } });
       const r = one(saved.routine);
       await env.DB.batch(stored(env, user, p, r));
       routines.push(r.id);

@@ -132,6 +132,10 @@ export class FakeHevy {
       if (this.over(`put:${user.id}`, 20, 300_000)) return new Response(null, { status: 429 });
       const bad = this.check(init.body, 'PutRoutinesRequestBody');
       if (bad) return bad;
+      // Seen live on 2026-12-27: PUT refuses a null range, although the document allows it and POST takes it.
+      const sent = JSON.parse(init.body as string).routine as { exercises: { sets: { rep_range?: unknown }[] }[] };
+      const nulls = sent.exercises.flatMap((e) => e.sets).filter((x) => x.rep_range === null).length;
+      if (nulls) return this.json(400, { error: Array(nulls).fill('Expected object, received null').join('. ') });
       const old = user.routines.get(m[1]!);
       if (!old) return this.json(404, { error: 'not found' });
       const r = { ...old, ...JSON.parse(init.body as string).routine, updated_at: iso };

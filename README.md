@@ -31,7 +31,7 @@ A real connection needs a Hevy developer app (scopes `read-workout`, `modify-rou
 - `src/core`: the reader and the filler. No dependencies except a zip library. The .xlsx is edited in its XML, because spreadsheet libraries tend to drop what they don't know.
 - `src/server`: one Cloudflare worker with a D1 database. Hevy's refresh tokens work once, so a lease in the database lets one request refresh while the others wait. Tokens and workouts are encrypted. Webhooks are checked over the raw body, noted, answered, and fetched afterwards; whatever got lost is picked up from Hevy's event list.
 - `web`: React pages.
-- `test/standin`: Hevy as its public API description has it, with the four-routine limit, rate limits, one-use tokens and signed webhooks. It is not Hevy: nothing here has been run against the real API yet, and where the description is silent the stand-in is a guess.
+- `test/standin`: Hevy as its public API description has it, with the four-routine limit, rate limits, one-use tokens and signed webhooks. It is not Hevy. On 27 December 2026 connecting, creating and updating routines, noticing an outside edit and disconnecting were run against the real API; that showed one difference (an update refuses `rep_range: null`), which is now in the stand-in. Reading a finished workout back has not been run for real yet, so there the stand-in is still a guess.
 - `test/sheets`, `test/attack`: files built to be misread, and lost answers, double presses and wrong keys on the server side. Each of these cases went wrong in an earlier version.
 
 ## Limits

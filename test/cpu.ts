@@ -5,7 +5,7 @@ import { serve } from './site.ts';
 import { tagOf } from '../src/server/sync.ts';
 import { templates } from './standin/hevy.ts';
 
-const site = await serve(8941), { hevy, mf, consent, url } = site;
+const site = await serve(8941, true, { PICK_USERS: '*' }), { hevy, mf, consent, url } = site;
 const pid = execFileSync('pgrep', ['-P', String(process.pid), 'workerd'], { encoding: 'utf8' }).trim().split('\n')[0]!;
 const used = () => { const f = readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1]!.split(' '); return (Number(f[11]) + Number(f[12])) * 10; };
 const post = (path: string, body: unknown, cookie: string) => fetch(url + path, { method: 'POST', headers: { origin: url, 'content-type': 'application/json', cookie, 'x-account': me }, body: JSON.stringify(body) });
@@ -48,5 +48,9 @@ const hook = async (id: string) => { const h = hevy.hook(user, id); await ok(awa
 await measure('webhook, fetch and store one workout', 60, async () => { fresh(); await hook(train()); });
 await measure('results, first step: look for new workouts', 30, async () => { fresh(); await ok(await post(`/api/sync?plan=${PLAN}`, {}, cookie)); });
 await measure('results, second step: one helping of 30', 30, async () => { await ok(await post(`/api/sync?plan=${PLAN}&from=0`, {}, cookie)); });
+for (let i = 0; i < 10; i++) hevy.save(user, { routine_id: null, title: 'free', start_time: new Date(hevy.now + i).toISOString(), exercises: hevy.users.get(user)!.workouts.values().next().value!.exercises });
+await measure('list of the latest 10 workouts without our routine', 30, async () => { fresh(); await ok(await post(`/api/workouts?plan=${PLAN}`, {}, cookie)); });
+const one = hevy.save(user, { routine_id: null, title: 'free', start_time: new Date(hevy.now).toISOString(), exercises: hevy.users.get(user)!.workouts.values().next().value!.exercises });
+await measure('take one in and out again (2 requests)', 30, async () => { fresh(); await ok(await post('/api/pick', { workoutId: one, planId: PLAN, week: 1, day: 0 }, cookie)); await ok(await post('/api/unpick', { workoutId: one }, cookie)); });
 void mf;
 await site.stop();

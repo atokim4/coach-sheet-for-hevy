@@ -9,6 +9,7 @@ Independent personal project, not made, sponsored or endorsed by Hevy. Free to u
 1. **Read.** Weeks, days, exercises, sets, rep ranges, loads, percentages of a max, RPE, rest and notes, each with the cell it came from. Layouts differ from coach to coach, so the reader looks at the headings and at what is in the cells. Where that leaves two readings it asks: kg or lb, what a column means, which exercise is meant, whether "8/10/24" is a date. A damaged file is refused.
 2. **Send.** One routine per training day. The next week is written over the same routines, because a free Hevy account holds four. Too little room, or a routine you edited yourself: you are told before anything is written.
 3. **Fill.** Each result is written in the unit its column or row uses. Workouts started from those routines are matched by routine, not by name. Their sets go into empty cells only. Skipped, swapped, changed and extra work is listed beside the sheet.
+   Optional, off unless `PICK_USERS` is set: a workout that was not started from the routine. The lifter opens a list of the latest ten, picks one and says which day of the plan it was. Nothing is suggested or guessed, exercises the coach did not plan are only listed, and it can be taken out again.
 4. **Download.** The same workbook: formulas, styles, merged cells, widths and all other parts of the package stay as they were. The filled cells and Excel's "recalculate on opening" mark change. If a number goes into an empty cell made for dates or percentages, that cell gets a copy of its style with a plain number format, so 8 does not show as 8 January.
 
 The spreadsheet is read and filled in the browser and is not uploaded.
@@ -21,10 +22,11 @@ The spreadsheet is read and filled in the browser and is not uploaded.
     node test/filters.mjs       # takes out each "only this user" filter in the database queries, one at a time; a test must notice
     npm run cpu                 # computing time per request in Cloudflare's runtime on your machine
     node test/walk.ts           # the built site in Chrome, from the first page to an empty database (CHROME=/path/to/chrome)
+    node test/walk-free.ts      # the same for a workout that was not started from the routine
 
 The demo on the front page needs no account.
 
-A real connection needs a Hevy developer app (scopes `read-workout`, `modify-routine`, `read-exercise`; redirect `/oauth/callback`; webhook `/api/hevy-webhook`) and `dist/` on Cloudflare Pages with a D1 database bound as `DB`, plus `CLIENT_ID`, `CLIENT_SECRET` and `TOKEN_KEY` (32 random bytes, base64). The worker makes its own tables.
+A real connection needs a Hevy developer app (scopes `read-workout`, `modify-routine`, `read-exercise`; redirect `/oauth/callback`; webhook `/api/hevy-webhook`) and `dist/` on Cloudflare Pages with a D1 database bound as `DB`, plus `CLIENT_ID`, `CLIENT_SECRET` and `TOKEN_KEY` (32 random bytes, base64). `PICK_USERS` is optional: Hevy user IDs with commas between them, or `*` for everybody. The worker makes its own tables.
 
 ## How it is built
 

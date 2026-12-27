@@ -50,3 +50,13 @@ def book(name, days, weeks, title):
   wb.close()
 book('sample-three-days.xlsx', DAYS, 4, 'Strength block (made-up sample)')
 book('sample-one-day.xlsx', [('Day 1 - Quick test', [DAYS[0][1][0], DAYS[1][1][0], DAYS[2][1][1]])], 2, 'One-day sample (made up)')
+# One plank hold, for checking a real workout by hand. Not part of the site.
+wb = xlsxwriter.Workbook(os.path.join(out, '..', '..', 'test', 'plank-sheet.xlsx'))
+wb.set_properties({'title': 'Plank check', 'comments': 'Made-up sample'})
+s = wb.add_worksheet('Week 1'); s.set_column(0, 0, 24); s.set_column(4, 4, 16)
+bold, mine = wb.add_format({'bold': 1}), wb.add_format({'bg_color': '#FFFBE8', 'border': 1})
+s.write(0, 0, 'Day 1 - Plank', bold)
+for c, h in enumerate(['Exercise', 'Sets', 'Reps', 'Rest', 'Actual']): s.write(1, c, h, bold)
+for c, v in enumerate(['Plank', 1, '10s', '60 s']): s.write(2, c, v)
+s.write_blank(2, 4, None, mine)
+wb.close()

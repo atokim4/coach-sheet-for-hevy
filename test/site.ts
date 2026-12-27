@@ -17,13 +17,13 @@ function headersFor(rules: string, path: string): Record<string, string> {
   return out;
 }
 
-export async function serve(port: number, secrets = true) {
+export async function serve(port: number, secrets = true, more: Record<string, string> = {}) {
   const hevy = new FakeHevy();
   let ahead = 0;
   Object.defineProperty(hevy, 'now', { get: () => Date.now() + ahead, set: (v: number) => { ahead = v - Date.now(); } });
   const mf = new Miniflare(convertV4MiniflareOptions({
     modules: true, script: readFileSync('dist/_worker.js', 'utf8'), compatibilityDate: '2026-12-01', d1Databases: { DB: 'coach' },
-    bindings: secrets ? { CLIENT_ID: 'app', CLIENT_SECRET: hevy.secret, TOKEN_KEY: Buffer.alloc(32, 9).toString('base64') } : {},
+    bindings: secrets ? { CLIENT_ID: 'app', CLIENT_SECRET: hevy.secret, TOKEN_KEY: Buffer.alloc(32, 9).toString('base64'), ...more } : {},
     outboundService: (async (r: Request) => {
       const body = r.method === 'GET' ? undefined : await r.text();
       const form = r.headers.get('content-type')?.includes('urlencoded');

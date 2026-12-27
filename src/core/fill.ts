@@ -4,7 +4,7 @@ import { hasPlace, LB, round, type Did, type Plan, type PlanDay, type PlanExerci
 
 export interface DoneSet { type: string; weight_kg: number | null; reps: number | null; distance_meters: number | null; duration_seconds: number | null; rpe: number | null }
 export interface Workout { id: string; routine_id: string | null; title: string; start_time: string; updated_at: string; exercises: { title: string; exercise_template_id: string; sets: DoneSet[] }[] }
-export interface Finished { week: number; day: number; workout: Workout }
+export interface Finished { week: number; day: number; workout: Workout; /** Taken in by hand, not started from the routine. */ picked?: true }
 export type Difference = { week: number; day: string; kind: 'skipped' | 'extra' | 'changed' | 'warmup' | 'occupied' | 'no room' | 'second workout'; exercise: string; detail: string };
 export interface Filled { writes: Write[]; differences: Difference[]; already: number }
 

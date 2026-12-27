@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import type { RoutineBody } from '../src/core/routine.ts';
 import { handle, sweep } from '../src/server/app.ts';
 import { call } from '../src/server/hevy.ts';
-import { catchUp, currentPlan, disconnect, drainInbox, finished, pushWeek, settle, tagOf, webhook } from '../src/server/sync.ts';
+import { catchUp, currentPlan, disconnect, drainInbox, finished, pick, pickable, pushWeek, settle, unpick, tagOf, webhook } from '../src/server/sync.ts';
 import { FakeHevy, templates } from './standin/hevy.ts';
 import { results } from './standin/results.ts';
 
 const PLAN = 'abcdef123456', NEXT = 'ffffff000000', SITE = 'https://coach.example', MIN = 60_000;
-const TABLES = ['account', 'session', 'slot', 'span', 'workout', 'inbox', 'pending'];
+const TABLES = ['account', 'session', 'slot', 'span', 'workout', 'inbox', 'pending', 'pick'];
 const day = (n: number, week: number, kg: number, plan: string): RoutineBody => ({
   title: `Day ${n + 1}`, notes: `Week ${week}\n[${tagOf(plan, n)}]`,
   exercises: [{ exercise_template_id: templates[0]!.id, superset_id: null, rest_seconds: 90, pinned_notes: [], sets: [{ type: 'normal', weight_kg: kg, reps: 5, distance_meters: null, duration_seconds: null, rep_range: null }] }],
@@ -17,7 +17,7 @@ const plan = (week: number, kg: number, id = PLAN) => ({ planId: id, week, days:
 
 /** `turn` decides whose rows come first in every table: without a filter the first row wins. */
 async function pair(turn: 'a first' | 'b first') {
-  const hevy = new FakeHevy(), env = hevy.env(), one = '00000000-0000-4000-8000-000000000001', two = '00000000-0000-4000-8000-000000000002';
+  const hevy = new FakeHevy(), env = Object.assign(hevy.env(), { PICK_USERS: '*' }), one = '00000000-0000-4000-8000-000000000001', two = '00000000-0000-4000-8000-000000000002';
   const a = hevy.addUser(turn === 'a first' ? one : two), b = hevy.addUser(turn === 'a first' ? two : one);
   const jars = new Map<string, string>(), marks = new Map<string, string>(), wait: Promise<unknown>[] = [];
   const go = async (who: string, method: string, path: string, body?: unknown) => {
@@ -30,7 +30,7 @@ async function pair(turn: 'a first' | 'b first') {
   const train = (who: string, id: string, routine: string, kg: number, at = hevy.now) => hevy.save(who, { id, routine_id: routine, title: 't', start_time: new Date(at).toISOString(), exercises: [{ title: 'x', exercise_template_id: templates[0]!.id, sets: [{ type: 'normal', weight_kg: kg, reps: 5, distance_meters: null, duration_seconds: null, rpe: null }] }] });
   const hook = (who: string, id: string) => { const h = hevy.hook(who, id); return webhook(env, h.raw, h.signature); };
   const rows = (who: string) => TABLES.map((t) => env.DB.sqlite.prepare(`SELECT * FROM ${t} WHERE user_id = ? ORDER BY 1, 2, 3`).all(who));
-  const kilos = async (who: string, id = PLAN) => (await finished(env, who, id)).map((f) => [f.week, f.day, f.workout.exercises[0]!.sets[0]!.weight_kg]);
+  const kilos = async (who: string, id = PLAN) => (await finished(env, who, id)).filter((f) => !f.picked).map((f) => [f.week, f.day, f.workout.exercises[0]!.sets[0]!.weight_kg]);
 
   for (const who of [a, b].sort()) {
     const state = new URL((await go(who, 'GET', '/api/auth/start')).headers.get('location')!).searchParams.get('state');
@@ -49,6 +49,12 @@ async function pair(turn: 'a first' | 'b first') {
   // One more each, noted but not fetched yet.
   train(a, 'workout-2', 'routine-2', 52); train(b, 'workout-2', 'routine-2', 97);
   await hook(a, 'workout-2'); await hook(b, 'workout-2');
+  hevy.now += MIN;
+  // The same free workout ID for both, taken in for different days.
+  for (const [who, kg, week] of [[a, 40, 2], [b, 80, 6]] as const) {
+    hevy.save(who, { id: 'free-1', routine_id: null, title: 'free', start_time: new Date(hevy.now).toISOString(), exercises: [{ title: 'x', exercise_template_id: templates[0]!.id, sets: [{ type: 'normal', weight_kg: kg, reps: 5, distance_meters: null, duration_seconds: null, rpe: null }] }] });
+    await pick(env, who, { workoutId: 'free-1', planId: PLAN, week, day: 1 });
+  }
   hevy.now += MIN;
   // Rows of B that would answer for A if a filter were missing: the same moment, an earlier one, the next plan, a delivery only B has, a later mark.
   const put = (sql: string, ...v: (string | number)[]) => env.DB.sqlite.prepare(sql).run(...v);
@@ -84,7 +90,7 @@ describe.each(['a first', 'b first'] as const)('what A does leaves B alone (%s)'
     expect(await currentPlan(s.env, s.a)).toEqual({ planId: PLAN, week: 1 });
     expect(await currentPlan(s.env, s.b)).toEqual({ planId: PLAN, week: 5, half: true });
     const seen = await results((p) => s.go(s.a, 'POST', p), PLAN) as { finished: { week: number; workout: { exercises: { sets: { weight_kg: number }[] }[] } }[] };
-    expect(seen.finished.map((f) => [f.week, f.workout.exercises[0]!.sets[0]!.weight_kg])).toEqual([[1, 51], [1, 52]]);
+    expect(seen.finished.map((f) => [f.week, f.workout.exercises[0]!.sets[0]!.weight_kg])).toEqual([[1, 51], [1, 52], [2, 40]]);
     expect(s.hevy.calls.join()).not.toContain('/v1/routines'); // B's unanswered write is not A's to look up
   }));
   it('events: edits and deletions', () => quiet(async (s) => {
@@ -175,6 +181,39 @@ describe.each(['a first', 'b first'] as const)('what A does leaves B alone (%s)'
     expect(s.rows(s.a).flat()).toEqual([]);
     expect(await (await s.go(s.a, 'GET', '/api/session')).json()).toEqual({ connected: false });
     await disconnect(s.env, s.a);
+  }));
+  it('picked workouts: list, pick, edit, take out', () => quiet(async (s) => {
+    const free = async (who: string) => (await finished(s.env, who, PLAN)).filter((f) => f.picked).map((f) => [f.week, f.workout.exercises[0]!.sets[0]!.weight_kg]);
+    expect(await free(s.a)).toEqual([[2, 40]]);
+    s.hevy.save(s.b, { id: 'secret-b', routine_id: null, title: 'only b', start_time: new Date(s.hevy.now).toISOString(), exercises: [] });
+    expect(JSON.stringify(await (await s.go(s.a, 'POST', `/api/workouts?plan=${PLAN}`)).json())).not.toContain('only b');
+    expect((await s.go(s.a, 'POST', '/api/pick', { workoutId: 'secret-b', planId: PLAN, week: 1, day: 0 })).status).toBe(404);
+    // A routine or a pick that only B has decides nothing for A.
+    s.env.DB.sqlite.prepare("INSERT INTO span VALUES (?, 'routine-b', ?, 1, 0, 1)").run(s.b, PLAN);
+    s.env.DB.sqlite.prepare("INSERT INTO span VALUES (?, 'routine-b2', 'bbbbbbbbbbbb', 1, 0, 1)").run(s.b);
+    s.env.DB.sqlite.prepare("INSERT INTO pick SELECT user_id, 'free-2', plan_id, week, day, started, updated_at, body FROM pick WHERE user_id = ?").run(s.b);
+    const save = (id: string, routine: string | null, kg: number) => s.hevy.save(s.a, { id, routine_id: routine, title: id, start_time: new Date(s.hevy.now).toISOString(), exercises: [{ title: 'x', exercise_template_id: templates[0]!.id, sets: [{ type: 'normal', weight_kg: kg, reps: 5, distance_meters: null, duration_seconds: null, rpe: null }] }] });
+    save('free-2', null, 41); save('free-3', 'routine-b', 42);
+    expect((await pickable(s.env, s.a, PLAN)).map((w) => w.id).sort()).toEqual(['free-2', 'free-3']);
+    expect(await pick(s.env, s.a, { workoutId: 'free-2', planId: 'bbbbbbbbbbbb', week: 1, day: 0 })).toBe('plan');
+    expect(await pick(s.env, s.a, { workoutId: 'free-3', planId: PLAN, week: 3, day: 0 })).toBe('done');
+    await catchUp(s.env, s.a);
+    save('free-1', null, 45); s.hevy.now += MIN;
+    await catchUp(s.env, s.a);
+    expect((await free(s.a)).sort()).toEqual([[2, 45], [3, 42]]);
+    expect(await pick(s.env, s.a, { workoutId: 'free-2', planId: PLAN, week: 4, day: 0 })).toBe('done');
+    s.hevy.remove(s.a, 'free-2'); s.hevy.remove(s.a, 'free-3'); await catchUp(s.env, s.a); // B has a free-2 as well
+    expect(await free(s.a)).toEqual([[2, 45]]);
+    await unpick(s.env, s.a, 'free-1');
+    expect(await free(s.a)).toEqual([]);
+    // Put the three helper rows of B away again, so that "B unchanged" compares what A could have touched.
+    s.env.DB.sqlite.prepare("DELETE FROM span WHERE user_id = ? AND routine_id LIKE 'routine-b%'").run(s.b);
+    expect(s.env.DB.sqlite.prepare("DELETE FROM pick WHERE user_id = ? AND workout_id = 'free-2'").run(s.b).changes).toBe(1);
+  }));
+  it('a workout row only B has does not hide A\'s pick', () => quiet(async (s) => {
+    s.env.DB.sqlite.prepare("INSERT INTO workout SELECT user_id, 'free-1', routine_id, started, updated_at, body FROM workout WHERE user_id = ? AND workout_id = 'workout-1'").run(s.b);
+    expect((await finished(s.env, s.a, PLAN)).filter((f) => f.picked)).toHaveLength(1);
+    s.env.DB.sqlite.prepare("DELETE FROM workout WHERE user_id = ? AND workout_id = 'free-1'").run(s.b);
   }));
   it('a delivery for someone who is not connected', () => quiet(async (s) => {
     await disconnect(s.env, s.a);

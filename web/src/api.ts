@@ -2,10 +2,10 @@ import type { DoneSet, Finished } from '../../src/core/fill.ts';
 import type { Template } from '../../src/core/match.ts';
 import type { Plan, PlanSet } from '../../src/core/plan.ts';
 import type { RoutineBody } from '../../src/core/routine.ts';
-import type { Pushed } from '../../src/server/sync.ts';
+import type { Free, Pushed } from '../../src/server/sync.ts';
 
-export type { Pushed };
-export interface Session { connected: boolean; closed?: boolean; me?: string; username?: string; broken?: boolean; plan?: { planId: string; week: number; half?: true } | null }
+export type { Free, Pushed };
+export interface Session { connected: boolean; closed?: boolean; me?: string; username?: string; broken?: boolean; plan?: { planId: string; week: number; half?: true } | null; pick?: true }
 export interface PushBody { planId: string; week: number; days: RoutineBody[]; overFreeLimit?: boolean; overwriteEdits?: boolean }
 export class ApiError extends Error { code: string; constructor(code: string, message: string) { super(message); this.code = code; } }
 
@@ -41,6 +41,10 @@ export async function sync(planId: string): Promise<Finished[]> {
   }
   throw new ApiError('too many', 'There are more workouts than this page can load. Please try again.');
 }
+/** Workouts that were not started from one of our routines. Only where the server offers it (`session.pick`). */
+export const freeWorkouts = async (planId: string) => (await ask<{ workouts: Free[] }>(`/api/workouts?plan=${planId}`, {})).workouts;
+export const pick = (b: { workoutId: string; planId: string; week: number; day: number }) => ask<{ state: string }>('/api/pick', b);
+export const unpick = (workoutId: string) => ask<{ gone: true }>('/api/unpick', { workoutId });
 export const disconnect = () => ask<{ gone: true }>('/api/disconnect', {});
 
 /** The demo's training week. Follows the plan the way people do: mostly. */

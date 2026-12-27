@@ -56,6 +56,17 @@ CREATE TABLE IF NOT EXISTS workout (  -- only workouts started from our routines
   body TEXT NOT NULL,                -- AES-GCM
   PRIMARY KEY (user_id, workout_id)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS pick (     -- workouts without one of our routines, taken in by the lifter, who said which week and day
+  user_id TEXT NOT NULL REFERENCES account(user_id) ON DELETE CASCADE,
+  workout_id TEXT NOT NULL,
+  plan_id TEXT NOT NULL,
+  week INTEGER NOT NULL,
+  day INTEGER NOT NULL,
+  started INTEGER NOT NULL,
+  updated_at TEXT NOT NULL,
+  body TEXT NOT NULL,                -- AES-GCM
+  PRIMARY KEY (user_id, workout_id)
+) STRICT;
 CREATE TABLE IF NOT EXISTS inbox (    -- webhook deliveries still to be fetched
   user_id TEXT NOT NULL REFERENCES account(user_id) ON DELETE CASCADE,
   workout_id TEXT NOT NULL,

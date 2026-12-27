@@ -8,6 +8,7 @@ import { inUnit } from '../../src/core/fill.ts';
 import * as api from './api.ts';
 import { useBook } from './App.tsx';
 import { Drop } from './Home.tsx';
+import { FreeWorkout } from './FreeWorkout.tsx';
 import { Ask, AskNames } from './Questions.tsx';
 import { Sheet } from './Sheet.tsx';
 import type { Work } from './store.ts';
@@ -280,7 +281,7 @@ function ResultsView(p: ResultProps) {
   const cells = filled.writes.filter((w) => !w.header);
   return (
     <section className="results">
-      <h2 aria-live="polite">{cells.length ? `${plural(done.length, 'workout')}, ${plural(cells.length, 'cell')} filled` : looked && done.length ? 'Your file already has everything' : 'No finished workouts yet'}</h2>
+      <h2 aria-live="polite">{cells.length ? `${plural(done.length, 'workout')}, ${plural(cells.length, 'cell')} filled` : looked && done.length ? (filled.already ? 'Your file already has everything' : `${plural(done.length, 'workout')}, nothing to fill in`) : 'No finished workouts yet'}</h2>
       {cells.length > 0 && <>
         <p>The new entries are in blue in the sheet. Nothing your coach wrote has changed.</p>
         <button className="main" onClick={download}>Download the filled {book.kind === 'csv' ? 'file' : 'workbook'}</button>
@@ -288,6 +289,7 @@ function ResultsView(p: ResultProps) {
       {!done.length && <p>{demo ? 'In the demo, one press trains the whole week.' : 'Start a workout from one of the routines in Hevy and save it. Then look again here.'}</p>}
       {(!demo || !done.length || !done.some((d) => d.week === p.sent)) && <button className={cells.length ? 'plain' : 'main'} disabled={busy} onClick={() => void check()}>{busy ? 'Looking…' : demo ? `Train week ${p.sent} (made up)` : 'Look for new workouts'}</button>}
       {bad && <p className="bad" role="alert">{bad}</p>}
+      {!demo && session?.pick && <FreeWorkout planId={work.id} plan={p.plan} done={done} again={check} />}
       {filled.differences.length > 0 && <>
         <h3>Different from the plan</h3>
         <p className="hint">Only listed here, so add what matters to your message to the coach.</p>

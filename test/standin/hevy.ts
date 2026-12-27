@@ -142,6 +142,8 @@ export class FakeHevy {
       user.routines.set(old.id, r);
       return this.json(200, { routine: this.readable(r) });
     }
+    // Assumed newest first; the document does not say. The server sorts what it gets.
+    if (method === 'GET' && p === '/v1/workouts') return paged('workouts', [...user.workouts.values()].sort((a, b) => b.start_time.localeCompare(a.start_time)), 10);
     if (method === 'GET' && p === '/v1/workouts/events') {
       const since = Date.parse(u.searchParams.get('since') ?? '1970-01-01T00:00:00Z');
       const latest = new Map<string, User['events'][number]>();

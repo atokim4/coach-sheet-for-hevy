@@ -3,7 +3,7 @@ import { seal, unseal } from './crypto.ts';
 
 export interface Statement { bind(...v: unknown[]): Statement; first<T>(): Promise<T | null>; all<T>(): Promise<{ results: T[] }>; run(): Promise<{ meta: { changes: number } }> }
 export interface Database { prepare(sql: string): Statement; batch(list: Statement[]): Promise<unknown> }
-export interface Env { DB: Database; CLIENT_ID: string; CLIENT_SECRET: string; TOKEN_KEY: string; fetch: typeof fetch; now: () => number; sleep: (ms: number) => Promise<void> }
+export interface Env { DB: Database; CLIENT_ID: string; CLIENT_SECRET: string; TOKEN_KEY: string; /** Hevy user IDs, comma between them, or `*`: who may take in a workout that has no routine of ours. Empty: nobody. */ PICK_USERS?: string; fetch: typeof fetch; now: () => number; sleep: (ms: number) => Promise<void> }
 
 export class HevyError extends Error {
   status: number; code: string;

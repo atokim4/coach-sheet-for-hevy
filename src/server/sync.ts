@@ -141,27 +141,41 @@ export async function webhook(env: Env, raw: Uint8Array<ArrayBuffer>, signature:
   return got.meta.changes ? { status: 200, user: b.userId, workout: b.workoutId } : { status: 200 };
 }
 
+/** Which routines are ours, and which other workouts the lifter took in (with their plan). One query, because a request may make only 50. */
+async function known(env: Env, user: string): Promise<{ routines: Set<string>; picks: Map<string, string> }> {
+  const { results } = await env.DB.prepare('SELECT DISTINCT routine_id AS id, NULL AS plan FROM span WHERE user_id = ?1 UNION ALL SELECT workout_id, plan_id FROM pick WHERE user_id = ?1').bind(user).all<{ id: string; plan: string | null }>();
+  return { routines: new Set(results.filter((r) => r.plan === null).map((r) => r.id)), picks: new Map(results.flatMap((r) => (r.plan === null ? [] : [[r.id, r.plan]]))) };
+}
+
+/** The part of a workout we keep, encrypted. Fields another app left out count as empty. */
+async function packed(env: Env, user: string, w: Workout) {
+  const body: Workout = {
+    id: w.id, routine_id: w.routine_id ?? null, title: '', start_time: w.start_time, updated_at: w.updated_at,
+    exercises: (w.exercises ?? []).map((e) => ({
+      title: e.title, exercise_template_id: e.exercise_template_id,
+      sets: (e.sets ?? []).map((s) => ({ type: s.type ?? 'normal', weight_kg: s.weight_kg ?? null, reps: s.reps ?? null, distance_meters: s.distance_meters ?? null, duration_seconds: s.duration_seconds ?? null, rpe: s.rpe ?? null })),
+    })),
+  };
+  return { id: w.id, routine: w.routine_id, started: Date.parse(w.start_time), updated: w.updated_at, body: await seal(env.TOKEN_KEY, JSON.stringify(body), user) };
+}
+
 /** Keeps what belongs to the plan and drops the rest. One statement for all, however many there are. */
 async function keep(env: Env, user: string, list: Workout[]): Promise<void> {
   if (!list.length) return;
-  const { results } = await env.DB.prepare('SELECT DISTINCT routine_id FROM span WHERE user_id = ?').bind(user).all<{ routine_id: string }>();
-  const ours = new Set(results.map((r) => r.routine_id));
-  const rows = await Promise.all(list.filter((w) => w.routine_id && ours.has(w.routine_id)).map(async (w) => {
-    const body: Workout = {
-      id: w.id, routine_id: w.routine_id, title: '', start_time: w.start_time, updated_at: w.updated_at,
-      exercises: w.exercises.map((e) => ({
-        title: e.title, exercise_template_id: e.exercise_template_id,
-        sets: e.sets.map(({ type, weight_kg, reps, distance_meters, duration_seconds, rpe }) => ({ type, weight_kg, reps, distance_meters, duration_seconds, rpe })),
-      })),
-    };
-    return { id: w.id, routine: w.routine_id, started: Date.parse(w.start_time), updated: w.updated_at, body: await seal(env.TOKEN_KEY, JSON.stringify(body), user) };
-  }));
+  const { routines, picks } = await known(env, user);
+  const isOurs = (w: Workout) => Boolean(w.routine_id && routines.has(w.routine_id));
+  const rows = await Promise.all(list.filter(isOurs).map((w) => packed(env, user, w)));
+  const picked = await Promise.all(list.filter((w) => !isOurs(w) && picks.has(w.id)).map((w) => packed(env, user, w)));
   // An older version arriving late must not replace a newer one.
   for (let i = 0; i < rows.length; i += 100) {
     await env.DB.prepare(`INSERT INTO workout (user_id, workout_id, routine_id, started, updated_at, body)
       SELECT ?1, value ->> 'id', value ->> 'routine', value ->> 'started', value ->> 'updated', value ->> 'body' FROM json_each(?2) WHERE true
       ON CONFLICT(user_id, workout_id) DO UPDATE SET routine_id = excluded.routine_id, started = excluded.started, updated_at = excluded.updated_at, body = excluded.body
       WHERE unixepoch(updated_at, 'subsec') <= unixepoch(excluded.updated_at, 'subsec')`).bind(user, JSON.stringify(rows.slice(i, i + 100))).run();
+  }
+  if (picked.length) {
+    await env.DB.prepare(`UPDATE pick SET started = value ->> 'started', updated_at = value ->> 'updated', body = value ->> 'body' FROM json_each(?2)
+      WHERE user_id = ?1 AND workout_id = value ->> 'id' AND unixepoch(updated_at, 'subsec') <= unixepoch(value ->> 'updated', 'subsec')`).bind(user, JSON.stringify(picked)).run();
   }
 }
 
@@ -200,7 +214,10 @@ export async function catchUp(env: Env, user: string): Promise<boolean> {
   for (const e of all) last.set(e.type === 'updated' ? e.workout.id : e.id, e);
   await keep(env, user, [...last.values()].flatMap((e) => (e.type === 'updated' ? [e.workout] : [])));
   const gone = [...last.values()].flatMap((e) => (e.type === 'deleted' ? [e.id] : []));
-  if (gone.length) await env.DB.prepare('DELETE FROM workout WHERE user_id = ? AND workout_id IN (SELECT value FROM json_each(?))').bind(user, JSON.stringify(gone)).run();
+  if (gone.length) await env.DB.batch([
+    env.DB.prepare('DELETE FROM workout WHERE user_id = ? AND workout_id IN (SELECT value FROM json_each(?))').bind(user, JSON.stringify(gone)),
+    env.DB.prepare('DELETE FROM pick WHERE user_id = ? AND workout_id IN (SELECT value FROM json_each(?))').bind(user, JSON.stringify(gone)),
+  ]);
   const reached = more ? Math.max(...all.map((e) => Date.parse((e.type === 'updated' ? e.workout.updated_at : e.deleted_at) ?? ''))) - 1000 : began - OVERLAP;
   if (!Number.isFinite(reached)) throw new HevyError(502, 'events', 'Hevy sent an unexpected answer.');
   // Only if nobody moved the mark meanwhile, or a workout noted for a second reading would be skipped.
@@ -208,18 +225,53 @@ export async function catchUp(env: Env, user: string): Promise<boolean> {
   return more && new Date(reached).toISOString() !== a.events_since;
 }
 
-/** Stored workouts with the week and day their routine stood for when the workout began. */
+/** Hevy is asked to look at this feature before others get it, so it is there only for the accounts named in the settings. */
+export const mayPick = (env: Env, user: string) => (env.PICK_USERS ?? '').split(',').some((x) => x.trim() === '*' || x.trim() === user);
+
+export interface Free { id: string; title: string; start_time: string; exercises: string[] }
+/** The latest workouts that belong to no routine of ours. Read when the lifter asks for them; nothing of it is stored. */
+export async function pickable(env: Env, user: string, planId: string): Promise<Free[]> {
+  const { workouts } = await call<{ workouts?: Workout[] }>(env, user, 'GET', '/v1/workouts?page=1&pageSize=10');
+  const { routines, picks } = await known(env, user);
+  return (workouts ?? []).filter((w) => !(w.routine_id && routines.has(w.routine_id)) && picks.get(w.id) !== planId)
+    .sort((a, b) => Date.parse(b.start_time) - Date.parse(a.start_time))
+    .map((w) => ({ id: w.id, title: w.title ?? '', start_time: w.start_time, exercises: (w.exercises ?? []).map((e) => e.title) }));
+}
+
+export interface Choice { workoutId: string; planId: string; week: number; day: number }
+/** Takes one workout in for the day the lifter named. It is fetched from Hevy again, so the browser can't make one up. */
+export async function pick(env: Env, user: string, p: Choice): Promise<'done' | 'already' | 'ours' | 'gone' | 'plan'> {
+  if (!(await env.DB.prepare('SELECT 1 FROM span WHERE user_id = ? AND plan_id = ? LIMIT 1').bind(user, p.planId).first())) return 'plan';
+  let w: Workout;
+  try { w = one(await call<Workout | Workout[]>(env, user, 'GET', `/v1/workouts/${encodeURIComponent(p.workoutId)}`)); } catch (e) {
+    if (e instanceof HevyError && e.status === 404) return 'gone';
+    throw e;
+  }
+  if (w.routine_id && (await known(env, user)).routines.has(w.routine_id)) return 'ours';
+  const x = await packed(env, user, w);
+  // Picked for an earlier plan: it moves over. Picked for this one: it stays where it is.
+  const got = await env.DB.prepare(`INSERT INTO pick (user_id, workout_id, plan_id, week, day, started, updated_at, body) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(user_id, workout_id) DO UPDATE SET plan_id = excluded.plan_id, week = excluded.week, day = excluded.day, started = excluded.started, updated_at = excluded.updated_at, body = excluded.body WHERE plan_id <> excluded.plan_id`)
+    .bind(user, p.workoutId, p.planId, p.week, p.day, x.started, x.updated, x.body).run();
+  return got.meta.changes ? 'done' : 'already';
+}
+export const unpick = (env: Env, user: string, workoutId: string) => env.DB.prepare('DELETE FROM pick WHERE user_id = ? AND workout_id = ?').bind(user, workoutId).run();
+
+/** Stored workouts with the week and day their routine stood for when the workout began, and the ones taken in by hand with the day that was said. */
 export async function finished(env: Env, user: string, planId: string, from = 0, most = -1): Promise<Finished[]> {
-  const { results } = await env.DB.prepare(`SELECT w.body, s.week, s.day FROM workout w JOIN span s ON s.user_id = w.user_id AND s.routine_id = w.routine_id
+  const { results } = await env.DB.prepare(`SELECT w.body, s.week, s.day, 0 AS picked, w.started, w.workout_id FROM workout w JOIN span s ON s.user_id = w.user_id AND s.routine_id = w.routine_id
     WHERE w.user_id = ?1 AND s.plan_id = ?2 AND s.since = COALESCE(
       (SELECT MAX(since) FROM span WHERE user_id = ?1 AND routine_id = w.routine_id AND since <= w.started),
       (SELECT MIN(since) FROM span WHERE user_id = ?1 AND routine_id = w.routine_id))
-    ORDER BY w.started, w.workout_id LIMIT ?3 OFFSET ?4`).bind(user, planId, most, from).all<{ body: string; week: number; day: number }>();
-  return Promise.all(results.map(async (r) => ({ week: r.week, day: r.day, workout: JSON.parse(await unseal(env.TOKEN_KEY, r.body, user)) as Workout })));
+    UNION ALL
+    SELECT p.body, p.week, p.day, 1, p.started, p.workout_id FROM pick p WHERE ?5 AND p.user_id = ?1 AND p.plan_id = ?2
+      AND NOT EXISTS (SELECT 1 FROM workout WHERE user_id = ?1 AND workout_id = p.workout_id)
+    ORDER BY started, workout_id LIMIT ?3 OFFSET ?4`).bind(user, planId, most, from, mayPick(env, user) ? 1 : 0).all<{ body: string; week: number; day: number; picked: number }>();
+  return Promise.all(results.map(async (r) => ({ week: r.week, day: r.day, workout: JSON.parse(await unseal(env.TOKEN_KEY, r.body, user)) as Workout, ...(r.picked ? { picked: true as const } : {}) })));
 }
 
 export async function disconnect(env: Env, user: string): Promise<void> {
-  await env.DB.batch(['inbox', 'workout', 'span', 'pending', 'slot', 'session', 'account'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(user)));
+  await env.DB.batch(['inbox', 'pick', 'workout', 'span', 'pending', 'slot', 'session', 'account'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(user)));
 }
 
 export async function currentPlan(env: Env, user: string): Promise<{ planId: string; week: number; half?: true } | null> {

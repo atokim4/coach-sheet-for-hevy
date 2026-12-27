@@ -28,7 +28,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .plain { background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--ink); } .plain:hover:not(:disabled) { background: var(--pen-wash); }
 .quiet { color: var(--soft); text-decoration: underline; text-underline-offset: .18em; padding: .4rem .5rem; } .quiet:hover { color: var(--ink); }
 .link { min-height: 0; padding: .1rem 0; color: var(--pen); text-decoration: underline; text-underline-offset: .18em; }
-input:not([type=checkbox]), select { font: inherit; width: 100%; min-height: 44px; padding: .5rem .7rem; border: 1.5px solid #77868b; border-radius: 6px; background: var(--paper); color: var(--ink); caret-color: var(--pen); }
+input:not([type=checkbox], [type=radio]), select { font: inherit; width: 100%; min-height: 44px; padding: .5rem .7rem; border: 1.5px solid #77868b; border-radius: 6px; background: var(--paper); color: var(--ink); caret-color: var(--pen); }
 input::placeholder { color: #657377; } input[aria-invalid=true] { border-color: var(--red); }
 
 .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1.5rem; min-height: 4rem; width: 100%; max-width: 96rem; margin: 0 auto; padding: .5rem clamp(1rem, 3vw, 2.5rem); }
@@ -101,3 +101,7 @@ footer strong { color: var(--ink); } footer a { display: inline-block; padding: 
   .desk { grid-template-columns: minmax(0, 1fr); } .paper { position: static; } .paper .sheet { max-height: 46dvh; }
 }
 @media (prefers-reduced-motion: no-preference) { .pen { animation: write .5s cubic-bezier(.16, 1, .3, 1); } @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } } }
+
+/* a workout without the routine */
+.free > * + *, .free form > * + * { margin-top: .8rem; } .free li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .3rem 0; border-top: 1px solid var(--line); }
+.free li button { white-space: nowrap; } .free fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } .free legend { font-weight: 650; padding: 0 0 .3rem; } .free .tick { padding: .6rem 0; border-top: 1px solid var(--line); min-height: 44px; } .free .tick span { min-width: 0; overflow-wrap: anywhere; }

@@ -2,7 +2,7 @@
 import type { RoutineBody, RoutineSet } from '../core/routine.ts';
 import { digest } from './crypto.ts';
 import { connect, HevyError, Reconnect, type Env } from './hevy.ts';
-import { catchUp, currentPlan, disconnect, drainInbox, finished, listTemplates, pushWeek, settle, tagOf, webhook, type Week } from './sync.ts';
+import { catchUp, currentPlan, disconnect, drainInbox, finished, listTemplates, mayPick, pick, pickable, pushWeek, settle, tagOf, unpick, webhook, type Choice, type Week } from './sync.ts';
 
 const DAY = 86_400_000;
 const SESSION = '__Host-session', STATE = '__Host-state';
@@ -48,7 +48,7 @@ const whole = (v: unknown, max: number) => v === null || (Number.isInteger(v) &&
 /** Copies only the known fields. Returns null when anything looks off. */
 export function readWeek(b: unknown): Week | null {
   const w = b as Week;
-  if (!w || typeof w.planId !== 'string' || !/^[a-z0-9]{8,32}$/.test(w.planId) || !Number.isInteger(w.week) || w.week < 1 || w.week > 104) return null;
+  if (!w || typeof w.planId !== 'string' || !PLAN_ID.test(w.planId) || !Number.isInteger(w.week) || w.week < 1 || w.week > 104) return null;
   if (!Array.isArray(w.days) || !w.days.length || w.days.length > 14) return null;
   const days: RoutineBody[] = [];
   for (const [i, d] of w.days.entries()) {
@@ -72,6 +72,13 @@ export function readWeek(b: unknown): Week | null {
   }
   return { planId: w.planId, week: w.week, days };
 }
+
+const HEVY_ID = /^[\w-]{1,64}$/, PLAN_ID = /^[a-z0-9]{8,32}$/;
+const REFUSED = {
+  ours: 'This workout was started from one of your routines, so it is filled in by itself.',
+  plan: 'Send a week of this plan to Hevy first.',
+  gone: 'Hevy does not have this workout any more.',
+};
 
 async function body(req: Request): Promise<Uint8Array<ArrayBuffer> | null> {
   if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY) return null;
@@ -119,7 +126,7 @@ export async function handle(req: Request, env: Env, later: (p: Promise<unknown>
       later(sweep(env).catch(() => {}));
       await env.DB.prepare('UPDATE account SET seen_at = ? WHERE user_id = ?').bind(env.now(), user).run();
       const a = await env.DB.prepare('SELECT username, broken FROM account WHERE user_id = ?').bind(user).first<{ username: string; broken: number }>();
-      return json(200, { connected: true, me: await markOf(user), username: a?.username ?? '', broken: Boolean(a?.broken), plan: await currentPlan(env, user) });
+      return json(200, { connected: true, me: await markOf(user), username: a?.username ?? '', broken: Boolean(a?.broken), plan: await currentPlan(env, user), ...(mayPick(env, user) ? { pick: true } : {}) });
     }
     if (!user) return problem(401, 'signed out', 'Please connect Hevy first.');
 
@@ -159,6 +166,21 @@ export async function handle(req: Request, env: Env, later: (p: Promise<unknown>
       }
       const list = await finished(env, user, plan, Number(from[0]), HELPING);
       return json(200, { finished: list, ...(list.length === HELPING ? { next: Number(from[0]) + HELPING } : {}) });
+    }
+    if (mayPick(env, user)) {
+      if (at === 'POST /api/workouts') return json(200, { workouts: await pickable(env, user, url.searchParams.get('plan') ?? '') });
+      if (at === 'POST /api/pick' || at === 'POST /api/unpick') {
+        const raw = await body(req);
+        let b: Partial<Choice> | null = null;
+        try { b = raw && JSON.parse(new TextDecoder().decode(raw)); } catch { /* answered below */ }
+        const { workoutId, planId, week, day } = b ?? {};
+        const odd = () => problem(400, 'workout', 'This choice could not be read. Please reload the page and try again.');
+        if (typeof workoutId !== 'string' || !HEVY_ID.test(workoutId)) return odd();
+        if (at === 'POST /api/unpick') { await unpick(env, user, workoutId); return json(200, { gone: true }); }
+        if (typeof planId !== 'string' || !PLAN_ID.test(planId) || !Number.isInteger(week) || week! < 1 || week! > 104 || !Number.isInteger(day) || day! < 0 || day! > 13) return odd();
+        const state = await pick(env, user, { workoutId, planId, week: week!, day: day! });
+        return state === 'done' || state === 'already' ? json(200, { state }) : problem(state === 'gone' ? 404 : 409, state, REFUSED[state]);
+      }
     }
     return problem(404, 'not found', 'There is nothing here.');
   } catch (e) {

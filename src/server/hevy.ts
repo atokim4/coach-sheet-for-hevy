@@ -11,6 +11,14 @@ export class HevyError extends Error {
 }
 export class Reconnect extends Error {}
 
+/** Hevy names a fault in `error`, in `message`, in both, or in plain text (a missing workout). */
+async function faultOf(res: Response): Promise<{ code: string; message: string }> {
+  const b = (await res.json().catch(() => null)) as { error?: unknown; message?: unknown } | null;
+  const text = (v: unknown) => (typeof v === 'string' ? v : '');
+  const error = text(b?.error), message = text(b?.message);
+  return { code: error || message, message: message || error || `Hevy answered ${res.status}.` };
+}
+
 export interface Tokens { access: string; refresh: string }
 interface TokenReply { access_token: string; refresh_token: string; expires_in: number; user_id?: string; username?: string }
 
@@ -61,12 +69,11 @@ async function accessToken(env: Env, userId: string, rejected?: string): Promise
       throw e;
     }
     if (!res.ok) {
-      const said = ((await res.json().catch(() => null)) as { error?: unknown } | null)?.error;
-      const code = typeof said === 'string' ? said : '';
+      const { code } = await faultOf(res);
       // Only a refused token ends the connection. A refused app (a wrong or just changed client secret) is our fault and must not cost anybody their data.
       if (res.status !== 400 || /client/i.test(code)) {
         await env.DB.prepare("UPDATE account SET lease_until = 0, lease_by = '' WHERE user_id = ? AND lease_by = ?").bind(userId, me).run();
-        console.error('token', res.status, code.slice(0, 40));
+        console.error('token', res.status, /^[a-z_ ]{1,40}$/i.test(code) ? code : ''); // a code, never a key
         throw new HevyError(res.status, 'token', 'Hevy sign-in is not working right now. Nothing is lost, please try again later.');
       }
       const gone = await env.DB.prepare("UPDATE account SET broken = 1, broken_at = ?, lease_until = 0, lease_by = '' WHERE user_id = ? AND lease_by = ? AND tokens = ?").bind(env.now(), userId, me, row.tokens).run();
@@ -94,8 +101,8 @@ export async function call<T>(env: Env, userId: string, method: string, path: st
     if (res.ok) return (await res.json()) as T;
     if (res.status === 401 && i === 0) { token = await accessToken(env, userId, token); continue; }
     if (res.status === 401) throw new Reconnect('Please connect Hevy again.');
-    const said = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
     if (res.status === 429) throw new HevyError(429, 'limit', 'Hevy asks for a short break. Try again in five minutes.');
-    throw new HevyError(res.status, said.error ?? '', said.message ?? said.error ?? `Hevy answered ${res.status}.`);
+    const said = await faultOf(res);
+    throw new HevyError(res.status, said.code, said.message);
   }
 }

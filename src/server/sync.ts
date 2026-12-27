@@ -42,11 +42,12 @@ interface Slot { day: number; routine_id: string; routine_updated_at: string; se
 interface Pending { day: number; plan_id: string; week: number; routine_id: string | null; known: string; shape: string; sent: string; began: number }
 const slotsOf = async (env: Env, user: string) => new Map((await env.DB.prepare('SELECT day, routine_id, routine_updated_at, sent FROM slot WHERE user_id = ?').bind(user).all<Slot>()).results.map((s) => [s.day, s]));
 
-/** Hevy has it: the routine stands for this week since the moment the write began. */
+/** Hevy has it: the routine stands for this week since the moment the write began. The week counts as half until its last day is in. */
 const stored = (env: Env, user: string, p: Omit<Pending, 'known' | 'shape'>, r: Routine) => [
   env.DB.prepare('INSERT INTO slot (user_id, day, routine_id, routine_updated_at, sent) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(user_id, day) DO UPDATE SET routine_id = ?3, routine_updated_at = ?4, sent = ?5').bind(user, p.day, r.id, r.updated_at, p.sent),
   env.DB.prepare('INSERT INTO span (user_id, routine_id, plan_id, week, day, since) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET plan_id = excluded.plan_id, week = excluded.week, day = excluded.day').bind(user, r.id, p.plan_id, p.week, p.day, p.began),
   env.DB.prepare('DELETE FROM pending WHERE user_id = ? AND day = ? AND began = ?').bind(user, p.day, p.began),
+  env.DB.prepare('UPDATE account SET half = 1 WHERE user_id = ?').bind(user),
 ];
 
 /** A write whose answer got lost: look whether it arrived, and take it over if so. */
@@ -96,7 +97,6 @@ export async function pushWeek(env: Env, user: string, w: Week, may: { overFreeL
   }
   if (edited.length && !may.overwriteEdits) return { state: 'edited', days: edited };
 
-  await env.DB.prepare('UPDATE account SET half = 1 WHERE user_id = ?').bind(user).run();
   const routines: string[] = [], known = existing.map((r) => r.id);
   for (const t of todo) {
     const { title, notes, exercises } = w.days[t.day]!;

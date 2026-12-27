@@ -107,7 +107,7 @@ export class FakeHevy {
   private answer(method: string, u: URL, init: RequestInit): Response {
     if (this.over('ip', 1000, 300_000)) return new Response(null, { status: 429 });
     const token = this.access.get((new Headers(init.headers).get('authorization') ?? '').replace('Bearer ', ''));
-    if (!token || token.until <= this.now) return this.json(401, { error: 'unauthorized' });
+    if (!token || token.until <= this.now) return this.json(401, { message: 'Invalid or expired token' }); // seen live on 2026-12-27: `message`, no `error`
     const user = this.users.get(token.user)!;
     const page = Number(u.searchParams.get('page') ?? 1), size = Number(u.searchParams.get('pageSize') ?? 10);
     const paged = (name: string, list: unknown[], max: number) => size > max || page < 1 ? this.json(400, { error: 'Invalid page size' })
@@ -151,7 +151,7 @@ export class FakeHevy {
       return paged('events', list, 10);
     }
     m = /^\/v1\/workouts\/([^/]+)$/.exec(p);
-    if (m && method === 'GET') { const w = user.workouts.get(m[1]!); return w ? this.json(200, w) : this.json(404, undefined); }
+    if (m && method === 'GET') { const w = user.workouts.get(m[1]!); return w ? this.json(200, w) : new Response('Workout not found', { status: 404 }); } // plain text, seen live
     this.problems.push(`unknown call ${method} ${p}`);
     return this.json(404, { error: 'not found' });
   }

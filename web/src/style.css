@@ -52,6 +52,7 @@ footer strong { color: var(--ink); } footer a { display: inline-block; padding: 
 
 .sheet .over, .sheet .title { overflow: visible; }
 .sheet .over span, .sheet .title span { position: sticky; left: 3.05rem; }
+.sheet thead td { left: 0; z-index: 5; } .sheet .stick thead th:nth-child(2) { left: 2.6rem; z-index: 4; box-shadow: 1px 0 0 var(--line); }
 .sheet .stick .first:not(.over) { position: sticky; left: 2.6rem; z-index: 1; background: var(--paper); box-shadow: 1px 0 0 var(--line); }
 /* front page */
 .hero { display: grid; grid-template-columns: minmax(20rem, 9fr) minmax(0, 14fr); gap: clamp(2rem, 4vw, 4.5rem); align-items: center; padding: clamp(1.5rem, 5vh, 4rem) 0 clamp(3rem, 8vh, 5.5rem); }

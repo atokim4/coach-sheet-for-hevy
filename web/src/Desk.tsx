@@ -242,7 +242,7 @@ function Connect({ session }: { session: api.Session | null }) {
         <dt>Read workouts</dt><dd>to fill your sheet from workouts started from those routines</dd>
         <dt>Read exercises</dt><dd>to match the coach's names to your list</dd>
       </dl>
-      <p>Hevy also passes on your username. Workouts of this plan are kept encrypted on our server (Cloudflare) until you disconnect. Nobody else sees them; your spreadsheet itself is never uploaded. <a href="/privacy">Privacy</a></p>
+      <p>Hevy also passes on your username and the address of your profile photo. We keep the username and drop the photo address. Workouts of this plan are kept encrypted on our server (Cloudflare) until you disconnect. Nobody else sees them; your spreadsheet itself is never uploaded. <a href="/privacy">Privacy</a></p>
       <label className="tick"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />I am 16 or older and agree that my workout data, which may say something about my health, is used to fill my sheet.</label>
       <button className="main" disabled={!ok} onClick={() => location.assign('/api/auth/start')}>Go to Hevy and connect</button>
     </section>

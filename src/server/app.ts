@@ -61,7 +61,7 @@ export function readWeek(b: unknown): Week | null {
       if (!Array.isArray(e.pinned_notes) || e.pinned_notes.length > 1 || e.pinned_notes.some((n) => typeof n?.content !== 'string' || !n.content || n.content.length > 10_000)) return null;
       const sets: RoutineSet[] = [];
       for (const s of e.sets) {
-        if (!s || !finite(s.weight_kg, 2000) || !whole(s.reps, 1000) || !finite(s.distance_meters, 1e6) || !whole(s.duration_seconds, 86_400)) return null;
+        if (!s || !finite(s.weight_kg, 2000) || !whole(s.reps, 1000) || !whole(s.distance_meters, 1e6) || !whole(s.duration_seconds, 86_400)) return null;
         const r = s.rep_range;
         if (r !== null && (!Number.isInteger(r?.start) || !Number.isInteger(r?.end) || r.start < 0 || r.end < r.start || r.end > 1000)) return null;
         sets.push({ type: 'normal', weight_kg: s.weight_kg, reps: s.reps, distance_meters: s.distance_meters, duration_seconds: s.duration_seconds, rep_range: r && { start: r.start, end: r.end } });

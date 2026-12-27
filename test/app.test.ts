@@ -147,6 +147,7 @@ describe('a week from the browser', () => {
     ['no days', { ...week(), days: [] }], ['a foreign plan id', { ...week(), planId: '../x' }], ['week 0', week(0)], ['a missing tag', { ...week(), days: [{ ...week().days[0]!, notes: 'hi' }] }],
     ['null', null], ['days that are no list', { ...week(), days: 'x' }], ['a null day', { ...week(), days: [null] }], ['a null exercise', { ...week(), days: [{ ...week().days[0]!, exercises: [null] }] }],
     ['a negative weight', JSON.parse(JSON.stringify(week()).replace('61', '-1'))], ['half reps', JSON.parse(JSON.stringify(week()).replace('"reps":5', '"reps":5.5'))],
+    ['half metres', JSON.parse(JSON.stringify(week()).replace('"distance_meters":null', '"distance_meters":20.5'))],
     ['a range backwards', JSON.parse(JSON.stringify(week()).replace('"rep_range":null', '"rep_range":{"start":9,"end":3}'))],
   ])('is refused with %s', (_, w) => { expect(readWeek(w)).toBeNull(); });
 });

@@ -51,7 +51,13 @@ export const Sheet = memo(function Sheet({ grid, writes, marked = null, rows, hi
     // Right after the names that stay in place, or further left if everything fits.
     const names = b.querySelector<HTMLElement>('.stick .first:not(.over)'), covered = names ? names.offsetWidth + 42 : 42;
     const end = Math.max(...[...b.querySelectorAll<HTMLElement>('td.pen')].map((c) => c.offsetLeft + c.offsetWidth));
-    b.scrollTo({ left: Math.max(0, Math.min(cell.offsetLeft - covered, end - b.clientWidth)) });
+    const most = cell.offsetLeft - covered, least = Math.min(most, end - b.clientWidth);
+    // Stop where a column begins, so that no sliver of one looks out beside the names. That may need a little room on the right.
+    const starts = [...b.querySelectorAll<HTMLElement>('thead th')].slice(names ? 1 : 0).map((c) => c.offsetLeft - covered);
+    const left = least <= 0 ? 0 : Math.min(most, ...starts.filter((x) => x >= least));
+    b.style.paddingRight = '';
+    b.style.paddingRight = `${Math.max(0, Math.ceil(left - (b.scrollWidth - b.clientWidth)))}px`;
+    b.scrollTo({ left });
   }, [inked, grid]);
 
   return (

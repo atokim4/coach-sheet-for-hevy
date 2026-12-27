@@ -1,0 +1,154 @@
+/** The HTTP side: sign-in with Hevy, one session cookie, a few JSON endpoints. */
+import type { RoutineBody, RoutineSet } from '../core/routine.ts';
+import { digest } from './crypto.ts';
+import { connect, HevyError, Reconnect, type Env } from './hevy.ts';
+import { catchUp, currentPlan, disconnect, drainInbox, finished, listTemplates, pushWeek, tagOf, takeOver, webhook, type Week } from './sync.ts';
+
+const DAY = 86_400_000;
+const SESSION = '__Host-session', STATE = '__Host-state';
+const SESSION_DAYS = 60;
+const PUSH_LEASE = 90_000;
+const MAX_BODY = 200_000;
+
+const json = (status: number, body: unknown, headers: HeadersInit = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers } });
+const problem = (status: number, code: string, message: string) => json(status, { error: code, message });
+const cookie = (name: string, value: string, seconds: number) => `${name}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${seconds}`;
+const cookies = (req: Request) => new Map((req.headers.get('cookie') ?? '').split(/;\s*/).map((c) => { const i = c.indexOf('='); return [c.slice(0, i), c.slice(i + 1)] as const; }));
+const random = () => [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+function redirect(to: string, set: string[]): Response {
+  const headers = new Headers({ location: to, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' });
+  for (const c of set) headers.append('set-cookie', c);
+  return new Response(null, { status: 302, headers });
+}
+
+async function whoIs(env: Env, req: Request): Promise<string | null> {
+  const c = cookies(req).get(SESSION);
+  if (!c) return null;
+  const s = await env.DB.prepare('SELECT user_id FROM session WHERE id = ? AND until > ?').bind(await digest(c), env.now()).first<{ user_id: string }>();
+  return s?.user_id ?? null;
+}
+
+/** There is no clock on the free plan, so visits do the cleaning: ended connections after a week, unused ones after half a year. */
+export async function sweep(env: Env): Promise<void> {
+  const now = env.now();
+  const { results } = await env.DB.prepare('SELECT user_id FROM account WHERE (broken = 1 AND broken_at < ?) OR seen_at < ? LIMIT 5').bind(now - 7 * DAY, now - 180 * DAY).all<{ user_id: string }>();
+  for (const r of results) await disconnect(env, r.user_id);
+  await env.DB.prepare('DELETE FROM session WHERE until < ?').bind(now).run();
+}
+
+const finite = (v: unknown, max: number) => v === null || (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max);
+const whole = (v: unknown, max: number) => v === null || (Number.isInteger(v) && finite(v, max));
+/** Copies only the known fields. Returns null when anything looks off. */
+export function readWeek(b: unknown): Week | null {
+  const w = b as Week;
+  if (!w || typeof w.planId !== 'string' || !/^[a-z0-9]{8,32}$/.test(w.planId) || !Number.isInteger(w.week) || w.week < 1 || w.week > 104) return null;
+  if (!Array.isArray(w.days) || !w.days.length || w.days.length > 14) return null;
+  const days: RoutineBody[] = [];
+  for (const [i, d] of w.days.entries()) {
+    if (typeof d?.title !== 'string' || !d.title.trim() || d.title.length > 100 || typeof d.notes !== 'string' || d.notes.length > 5000) return null;
+    if (!d.notes.includes(`[${tagOf(w.planId, i)}]`) || !Array.isArray(d.exercises) || d.exercises.length > 60) return null;
+    const exercises: RoutineBody['exercises'] = [];
+    for (const e of d.exercises) {
+      if (typeof e?.exercise_template_id !== 'string' || !/^[\w-]{1,64}$/.test(e.exercise_template_id)) return null;
+      if (!whole(e.superset_id, 100) || !whole(e.rest_seconds, 3600) || !Array.isArray(e.sets) || !e.sets.length || e.sets.length > 40) return null;
+      if (!Array.isArray(e.pinned_notes) || e.pinned_notes.length > 1 || e.pinned_notes.some((n) => typeof n?.content !== 'string' || !n.content || n.content.length > 10_000)) return null;
+      const sets: RoutineSet[] = [];
+      for (const s of e.sets) {
+        if (!s || !finite(s.weight_kg, 2000) || !whole(s.reps, 1000) || !finite(s.distance_meters, 1e6) || !whole(s.duration_seconds, 86_400)) return null;
+        const r = s.rep_range;
+        if (r !== null && (!Number.isInteger(r?.start) || !Number.isInteger(r?.end) || r.start < 0 || r.end < r.start || r.end > 1000)) return null;
+        sets.push({ type: 'normal', weight_kg: s.weight_kg, reps: s.reps, distance_meters: s.distance_meters, duration_seconds: s.duration_seconds, rep_range: r && { start: r.start, end: r.end } });
+      }
+      exercises.push({ exercise_template_id: e.exercise_template_id, superset_id: e.superset_id, rest_seconds: e.rest_seconds, pinned_notes: e.pinned_notes.map((n) => ({ content: n.content })), sets });
+    }
+    days.push({ title: d.title, notes: d.notes, exercises });
+  }
+  return { planId: w.planId, week: w.week, days };
+}
+
+async function body(req: Request): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY) return null;
+  const raw = new Uint8Array(await req.arrayBuffer());
+  return raw.length > MAX_BODY ? null : raw;
+}
+
+export async function handle(req: Request, env: Env, later: (p: Promise<unknown>) => void): Promise<Response> {
+  const url = new URL(req.url), at = `${req.method} ${url.pathname}`;
+  try {
+    if (at === 'POST /api/hevy-webhook') {
+      const raw = await body(req);
+      if (!raw) return new Response(null, { status: 413 });
+      const r = await webhook(env, raw, req.headers.get('hevy-signature'));
+      if (r.user) later(drainInbox(env, r.user).catch(() => {})); // stays in the inbox; the next visit fetches it
+      return new Response(null, { status: r.status });
+    }
+    if (at === 'GET /api/auth/start') {
+      const state = random();
+      const to = new URL('https://hevy.com/oauth/authorize');
+      to.search = new URLSearchParams({ client_id: env.CLIENT_ID, redirect_uri: `${url.origin}/oauth/callback`, state }).toString();
+      return redirect(to.href, [cookie(STATE, state, 900)]);
+    }
+    if (at === 'GET /oauth/callback') {
+      const clear = cookie(STATE, '', 0), state = cookies(req).get(STATE);
+      if (!state || url.searchParams.get('state') !== state) return redirect('/?hevy=expired', [clear]);
+      const code = url.searchParams.get('code');
+      if (!code) return redirect(url.searchParams.get('error') === 'access_denied' ? '/?hevy=declined' : '/?hevy=failed', [clear]);
+      let who;
+      try { who = await connect(env, code); } catch { return redirect('/?hevy=failed', [clear]); }
+      const token = random();
+      await env.DB.prepare('INSERT INTO session (id, user_id, until) VALUES (?, ?, ?)').bind(await digest(token), who.userId, env.now() + SESSION_DAYS * DAY).run();
+      later(sweep(env).catch(() => {}));
+      return redirect('/?hevy=connected', [clear, cookie(SESSION, token, SESSION_DAYS * 86_400)]);
+    }
+    if (!url.pathname.startsWith('/api/')) return problem(404, 'not found', 'There is nothing here.');
+
+    // Other websites cannot make a visitor's browser do anything here.
+    if (req.method !== 'GET' && (req.headers.get('origin') !== url.origin || !req.headers.get('content-type')?.startsWith('application/json'))) return problem(403, 'origin', 'This request did not come from this site.');
+
+    const user = await whoIs(env, req);
+    if (at === 'GET /api/session') {
+      if (!user) return json(200, { connected: false });
+      later(sweep(env).catch(() => {}));
+      await env.DB.prepare('UPDATE account SET seen_at = ? WHERE user_id = ?').bind(env.now(), user).run();
+      const a = await env.DB.prepare('SELECT username, broken FROM account WHERE user_id = ?').bind(user).first<{ username: string; broken: number }>();
+      return json(200, { connected: true, username: a?.username ?? '', broken: Boolean(a?.broken), plan: await currentPlan(env, user) });
+    }
+    if (!user) return problem(401, 'signed out', 'Please connect Hevy first.');
+
+    if (at === 'POST /api/disconnect') {
+      await disconnect(env, user);
+      return json(200, { gone: true }, { 'set-cookie': cookie(SESSION, '', 0) });
+    }
+    if (at === 'GET /api/templates') return json(200, (await listTemplates(env, user)).map(({ id, title, type, is_custom }) => ({ id, title, type, is_custom })));
+    if (at === 'POST /api/push-week') {
+      const raw = await body(req);
+      let b: { overFreeLimit?: unknown; overwriteEdits?: unknown } | null = null;
+      try { b = raw && JSON.parse(new TextDecoder().decode(raw)); } catch { /* answered below */ }
+      const week = readWeek(b);
+      if (!week || !b) return problem(400, 'plan', 'This week could not be read. Please reload the page and try again.');
+      // Two tabs or a double click must not create the routines twice.
+      const got = await env.DB.prepare('UPDATE account SET busy_until = ?1 WHERE user_id = ?2 AND busy_until < ?3').bind(env.now() + PUSH_LEASE, user, env.now()).run();
+      if (!got.meta.changes) return problem(409, 'busy', 'This week is being written already. Give it a minute.');
+      try {
+        await takeOver(env, user, week.planId);
+        return json(200, await pushWeek(env, user, week, { overFreeLimit: b.overFreeLimit === true, overwriteEdits: b.overwriteEdits === true }));
+      } finally {
+        await env.DB.prepare('UPDATE account SET busy_until = 0 WHERE user_id = ?').bind(user).run();
+      }
+    }
+    if (at === 'POST /api/sync') {
+      const plan = url.searchParams.get('plan') ?? '';
+      await drainInbox(env, user);
+      await catchUp(env, user);
+      return json(200, await finished(env, user, plan));
+    }
+    return problem(404, 'not found', 'There is nothing here.');
+  } catch (e) {
+    if (e instanceof Reconnect) return problem(401, 'reconnect', 'Hevy ended this connection. Please connect again.');
+    if (e instanceof HevyError) return problem(e.status === 429 ? 429 : 502, 'hevy', e.status === 429 ? e.message : `Hevy did not accept this: ${e.message}`);
+    console.error(e instanceof Error ? e.name : 'error'); // never the message: it may hold an answer from Hevy
+    return problem(502, 'connection', 'Hevy could not be reached. Nothing is lost, please try again.');
+  }
+}

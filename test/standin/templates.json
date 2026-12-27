@@ -1,0 +1,2036 @@
+[
+{
+"id": "E013269F",
+"title": "Bench Press (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "705253ED",
+"title": "Bench Press (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "989D23D3",
+"title": "Bench Press (Cable)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "614B2A26",
+"title": "Bench Press (Smith Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "CB133F4D",
+"title": "Bench Press - Close Grip (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "51F533B3",
+"title": "Bench Press - Wide Grip (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "E8890C1C",
+"title": "Incline Bench Press (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "673472E0",
+"title": "Incline Bench Press (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "23D37E7C",
+"title": "Incline Bench Press (Smith Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "BF0DF683",
+"title": "Decline Bench Press (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "D8BA124D",
+"title": "Decline Bench Press (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "B6CD2653",
+"title": "Chest Press (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "60ADE5B0",
+"title": "Incline Chest Press (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "DA1F70D9",
+"title": "Chest Fly (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "C9CFE46C",
+"title": "Chest Fly (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "A96B9B76",
+"title": "Incline Chest Fly (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "962A02BB",
+"title": "Cable Fly Crossovers",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "DF3DDD57",
+"title": "Low Cable Fly Crossovers",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "0B029150",
+"title": "Butterfly (Pec Deck)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "49750B2D",
+"title": "Floor Press (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "87314C8A",
+"title": "Floor Press (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "2832C52C",
+"title": "Squat (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "29E5CF42",
+"title": "Squat (Smith Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "B58A25FF",
+"title": "Squat (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "9E840276",
+"title": "Squat (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "D5A177E1",
+"title": "Front Squat (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "340A1E4F",
+"title": "Box Squat (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "7E05C1A7",
+"title": "Pause Squat (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "BB1E7286",
+"title": "Goblet Squat",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "CCC547A6",
+"title": "Hack Squat (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "A9659F8F",
+"title": "Bulgarian Split Squat (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "0B19F037",
+"title": "Bulgarian Split Squat (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "B0F77DE8",
+"title": "Split Squat (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "F4D41F5D",
+"title": "Lunge (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "81A15989",
+"title": "Lunge (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "FC848B86",
+"title": "Walking Lunge (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "020154E3",
+"title": "Reverse Lunge (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "81FA863A",
+"title": "Reverse Lunge (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "F4522146",
+"title": "Leg Press (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "9A58B390",
+"title": "Single Leg Press (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "28B6EE28",
+"title": "Leg Extension (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "18447D4C",
+"title": "Single Leg Extensions",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "DB8FBF56",
+"title": "Lying Leg Curl (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "CA152CEB",
+"title": "Seated Leg Curl (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "8D0021A4",
+"title": "Standing Leg Curls",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "F812B6E0",
+"title": "Calf Press (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "98A5C0D0",
+"title": "Seated Calf Raise",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "160E086B",
+"title": "Standing Calf Raise (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "4B658611",
+"title": "Standing Calf Raise (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "F33548CE",
+"title": "Standing Calf Raise (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "B7455A0B",
+"title": "Hip Thrust (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "53760E8E",
+"title": "Hip Thrust (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "468C8C3B",
+"title": "Glute Bridge (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "7DD3957B",
+"title": "Hip Abduction (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "2A799FB7",
+"title": "Hip Adduction (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "3BA4C09F",
+"title": "Cable Pull Through",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "A02FE194",
+"title": "Glute Kickback (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "FCE83968",
+"title": "Step Up (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "2E50C610",
+"title": "Deadlift (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "12D4B2BE",
+"title": "Deadlift (Trap Bar)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "08FBABFF",
+"title": "Deadlift (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "6F208C0F",
+"title": "Sumo Deadlift (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "22609226",
+"title": "Romanian Deadlift (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "841B6607",
+"title": "Romanian Deadlift (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "5BE683BA",
+"title": "Single Leg Romanian Deadlift (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "81466B06",
+"title": "Straight Leg Deadlift",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "CA74E47D",
+"title": "Deficit Deadlift (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "E9D9BFAC",
+"title": "Rack Pull (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "9530F587",
+"title": "Pause Deadlift (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "765FF1ED",
+"title": "Good Morning (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "B2621C05",
+"title": "Kettlebell Swing",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "2D489775",
+"title": "Bent Over Row (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "D6AFDED9",
+"title": "Bent Over Row (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "CE1FCA9C",
+"title": "Pendlay Row (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "5EFBAD07",
+"title": "Dumbbell Row",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "BCAAFD44",
+"title": "T Bar Row",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "3F1C380A",
+"title": "Seated Cable Row - V Grip (Cable)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "E0AFD945",
+"title": "Seated Cable Row - Bar Grip",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "999D240A",
+"title": "Seated Cable Row - Bar Wide Grip",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "608BB040",
+"title": "Seated Row (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "557D74DF",
+"title": "Iso-Lateral Row (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "98C43E4B",
+"title": "Chest Supported Incline Row (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "F3F9025D",
+"title": "Single Arm Cable Row",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "21F15DEC",
+"title": "Lat Pulldown (Cable)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "7A8D9894",
+"title": "Lat Pulldown (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "9B1BA549",
+"title": "Lat Pulldown - Close Grip (Cable)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "D311FFF8",
+"title": "Reverse Grip Lat Pulldown (Cable)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "E3E9A2E0",
+"title": "Single Arm Lat Pulldown",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "D19FFB27",
+"title": "Straight Arm Lat Pulldown (Cable)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "07B01131",
+"title": "Shrug (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "6BF7EB9D",
+"title": "Shrug (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "E38BB248",
+"title": "Face Pull",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "DB164085",
+"title": "Overhead Press (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "2956F459",
+"title": "Overhead Press (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "5A98683A",
+"title": "Overhead Press (Smith Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "04C6FDEE",
+"title": "Seated Overhead Press (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "731C6167",
+"title": "Seated Overhead Press (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "59ADF87D",
+"title": "Push Press",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "97C86D17",
+"title": "Shoulder Press (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "DB43F2E9",
+"title": "Shoulder Press (Machine Plates)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "0C4C4C77",
+"title": "Seated Shoulder Press (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "026708D6",
+"title": "Arnold Press (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "0D999FE9",
+"title": "Lateral Raise (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "0C85B3D1",
+"title": "Lateral Raise (Cable)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "8CF047D9",
+"title": "Lateral Raise (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "4437B965",
+"title": "Single Arm Lateral Raise (Cable)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "DE81416A",
+"title": "Front Raise (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "5B3546B5",
+"title": "Front Raise (Cable)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "3991D21E",
+"title": "Rear Delt Reverse Fly (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "4774A586",
+"title": "Rear Delt Reverse Fly (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "18C3DE47",
+"title": "Rear Delt Reverse Fly (Cable)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "BC52641A",
+"title": "Upright Row (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "A1804004",
+"title": "Bicep Curl (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "35A7C932",
+"title": "Bicep Curl (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "D91AE13D",
+"title": "Bicep Curl (Cable)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "487FD623",
+"title": "Bicep Curl (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "AF78562D",
+"title": "EZ Bar Biceps Curl",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "669E62ED",
+"title": "Hammer Curl (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "62EC0DCB",
+"title": "Hammer Curl (Cable)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "F6F15386",
+"title": "Incline Curl (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "D9CC23B9",
+"title": "Seated Incline Curl (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "8AE241DE",
+"title": "Preacher Curl (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "92670724",
+"title": "Preacher Curl (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "F5F3853B",
+"title": "Preacher Curl (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "B2387EAE",
+"title": "Concentration Curl",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "47B7D04F",
+"title": "Spider Curl (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "F80D00D0",
+"title": "Reverse Curl (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "49A5327C",
+"title": "Triceps Pushdown",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "AEC6FD59",
+"title": "Triceps Rope Pushdown",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "71917C10",
+"title": "Triceps Extension (Cable)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "76325C99",
+"title": "Triceps Extension (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "F9E1686F",
+"title": "Triceps Extension (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "AF0983E6",
+"title": "Overhead Triceps Extension (Cable)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "EDB00A5D",
+"title": "Single Arm Triceps Pushdown (Cable)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "B67539F9",
+"title": "Skullcrusher (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "C34E40FF",
+"title": "Skullcrusher (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "B5C3AA4D",
+"title": "JM Press (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "9201A029",
+"title": "Triceps Kickback (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "08DE733E",
+"title": "Seated Dip (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "D53E168F",
+"title": "Cable Crunch",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "21CEA240",
+"title": "Crunch (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "7D9CAE1C",
+"title": "Pallof Press",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "092F859F",
+"title": "Cable Twist (Down to up)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "7D0B18B9",
+"title": "Torso Rotation",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "C16C4E1A",
+"title": "Back Extension (Machine)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "D862B6DB",
+"title": "Wrist Curl (Dumbbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "45D054CF",
+"title": "Power Clean",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "8871FABF",
+"title": "Clean and Jerk",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "B00BB3DC",
+"title": "Snatch",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "3E4D845E",
+"title": "Hang Clean",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "64E97E5A",
+"title": "Thruster (Barbell)",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "E1ADECBF",
+"title": "Kettlebell Turkish Get Up",
+"type": "weight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "7781DEC0",
+"title": "Pull Up",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "D1D93CCA",
+"title": "Chin Up",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "768EE93F",
+"title": "Push Up",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "CB2902EC",
+"title": "Diamond Push Up",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "9F78F29E",
+"title": "Inverted Row",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "B69A4158",
+"title": "Triceps Dip",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "8D029756",
+"title": "Chest Dip",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "3033C4E8",
+"title": "Hanging Leg Raise",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "5C516ED3",
+"title": "Hanging Knee Raise",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "5423B0A5",
+"title": "Knee Raise Parallel Bars",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "7D7019A2",
+"title": "Crunch",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "9E0BF88B",
+"title": "Sit Up",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "0DE721B2",
+"title": "Ab Wheel",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "D7D05202",
+"title": "Russian Twist (Bodyweight)",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "ED1DEEED",
+"title": "Dead Bug",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "088FAA05",
+"title": "Bird Dog",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "937BC999",
+"title": "Squat (Bodyweight)",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "12DBD5AA",
+"title": "Lunge",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "68C76388",
+"title": "Glute Bridge",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "2C7D3323",
+"title": "Glute Ham Raise",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "FBFDFBEB",
+"title": "Nordic Hamstrings Curls",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "E493C6A9",
+"title": "Back Extension (Hyperextension)",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "9EBCE038",
+"title": "Burpee",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "25B8F6EB",
+"title": "Box Jump",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "289DDBF2",
+"title": "Mountain Climber",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "C8F42522",
+"title": "V Up",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "611B1B4D",
+"title": "Bicycle Crunch",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "88EE99CF",
+"title": "Lying Leg Raise",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "4C75A9D8",
+"title": "Step Up",
+"type": "bodyweight_reps",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "D5542422",
+"title": "Pull Up (Weighted)",
+"type": "bodyweight_weighted",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "C124707C",
+"title": "Chin Up (Weighted)",
+"type": "bodyweight_weighted",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "E9C393BE",
+"title": "Push Up (Weighted)",
+"type": "bodyweight_weighted",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "8D7C62BF",
+"title": "Triceps Dip (Weighted)",
+"type": "bodyweight_weighted",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "2D1D69FF",
+"title": "Chest Dip (Weighted)",
+"type": "bodyweight_weighted",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "F4BB710E",
+"title": "Back Extension (Weighted Hyperextension)",
+"type": "bodyweight_weighted",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "1EE1F1B4",
+"title": "Crunch (Weighted)",
+"type": "bodyweight_weighted",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "3D2AD040",
+"title": "Sit Up (Weighted)",
+"type": "bodyweight_weighted",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "2658DBD6",
+"title": "Russian Twist (Weighted)",
+"type": "bodyweight_weighted",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "E36105AF",
+"title": "Pull Up (Assisted)",
+"type": "bodyweight_assisted",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "243D131D",
+"title": "Chin Up (Assisted)",
+"type": "bodyweight_assisted",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "648E2CC4",
+"title": "Triceps Dip (Assisted)",
+"type": "bodyweight_assisted",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "13F6B9B8",
+"title": "Chest Dip (Assisted)",
+"type": "bodyweight_assisted",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "56487761",
+"title": "Band Pullaparts",
+"type": "reps_only",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "81BB8ADF",
+"title": "Pull Up (Band)",
+"type": "reps_only",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "37E33CCE",
+"title": "Jumping Jack",
+"type": "reps_only",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "777496CE",
+"title": "Jump Squat",
+"type": "reps_only",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "3D4B582E",
+"title": "Lateral Band Walks",
+"type": "reps_only",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "74C0CA2F",
+"title": "Plank",
+"type": "duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "54D10C01",
+"title": "Side Plank",
+"type": "duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "8D5E6D71",
+"title": "Wall Sit",
+"type": "duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "93C5FD75",
+"title": "L-Sit Hold",
+"type": "duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "4BF8FDD0",
+"title": "Dead Hang",
+"type": "duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "C31C818D",
+"title": "Hollow Rock",
+"type": "duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "9E5693DE",
+"title": "Stretching",
+"type": "duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "3B7E4007",
+"title": "Warm Up",
+"type": "duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "E5490DC6",
+"title": "Jump Rope",
+"type": "duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "5EDDB8F6",
+"title": "Battle Ropes",
+"type": "duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "B49D7E8D",
+"title": "Yoga",
+"type": "duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "B3AAB3DF",
+"title": "HIIT",
+"type": "duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "F4CCAE29",
+"title": "Running",
+"type": "distance_duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "81C24350",
+"title": "Treadmill",
+"type": "distance_duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "5343AC10",
+"title": "Cycling",
+"type": "distance_duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "F3C66811",
+"title": "Rowing Machine",
+"type": "distance_duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "66069EC4",
+"title": "Elliptical Trainer",
+"type": "distance_duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "1DABD513",
+"title": "Walking",
+"type": "distance_duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "54230802",
+"title": "Swimming",
+"type": "distance_duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "0FFF02A8",
+"title": "Air Bike",
+"type": "distance_duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "95A7000A",
+"title": "Hiking",
+"type": "distance_duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "A4EBD436",
+"title": "Ski Erg",
+"type": "distance_duration",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "4D642E57",
+"title": "Farmers Walk",
+"type": "short_distance_weight",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "07DB9240",
+"title": "Sled Push",
+"type": "short_distance_weight",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "D236AF6E",
+"title": "Sled Pull",
+"type": "short_distance_weight",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "B8F21298",
+"title": "Overhead Carry",
+"type": "short_distance_weight",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+},
+{
+"id": "E4C10FA7",
+"title": "Suitcase Carry",
+"type": "short_distance_weight",
+"primary_muscle_group": "other",
+"secondary_muscle_groups": [],
+"equipment": "other",
+"is_custom": false
+}
+]
